@@ -107,7 +107,7 @@ def main() -> None:
     idx = build_index(docs)
     ids = [c["item_id"] for c in cat]
     pos = {x: i for i, x in enumerate(ids)}
-    print(f"index: {len(docs)} docs, {len(idx[0])} terms, {time.time()-t0:.1f}s")
+    print(f"index: {len(docs)} docs, {len(idx[0])} terms, {time.time() - t0:.1f}s")
 
     rng = random.Random(42)
     sample = rng.sample(tr, args.n)
@@ -131,11 +131,11 @@ def main() -> None:
     n = len(sample)
     print(
         f"BM25 (n={n}, catalog pool 50k): "
-        f"R@1={hits[1]/n:.3f} R@10={hits[10]/n:.3f} R@100={hits[100]/n:.3f}  "
-        f"({time.time()-t0:.1f}s)"
+        f"R@1={hits[1] / n:.3f} R@10={hits[10] / n:.3f} R@100={hits[100] / n:.3f}  "
+        f"({time.time() - t0:.1f}s)"
     )
     print(
-        f"gold leaf present among top-10 labelled items' leaves: {cat_hit_at10/n:.3f}"
+        f"gold leaf present among top-10 labelled items' leaves: {cat_hit_at10 / n:.3f}"
     )
 
     # Category structure (needed for the hard-filter vs soft-score decision)
@@ -148,13 +148,13 @@ def main() -> None:
         sizes = sorted(c.values())
         print(
             f"level {k}: {len(c)} groups, "
-            f"min/median/max size = {sizes[0]}/{sizes[len(sizes)//2]}/{sizes[-1]}"
+            f"min/median/max size = {sizes[0]}/{sizes[len(sizes) // 2]}/{sizes[-1]}"
         )
     leaf = collections.Counter(paths)
     print(
         f"leaf: {len(leaf)} classes, "
         f"min/median/max = {min(leaf.values())}/"
-        f"{sorted(leaf.values())[len(leaf)//2]}/{max(leaf.values())}"
+        f"{sorted(leaf.values())[len(leaf) // 2]}/{max(leaf.values())}"
     )
 
 

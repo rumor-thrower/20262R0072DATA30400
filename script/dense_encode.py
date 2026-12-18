@@ -83,7 +83,7 @@ def main() -> None:
             convert_to_numpy=True,
             show_progress_bar=False,
         ).astype(np.float16)
-        print(f"{name}: {len(texts)} in {time.time()-t0:.0f}s", flush=True)
+        print(f"{name}: {len(texts)} in {time.time() - t0:.0f}s", flush=True)
         return emb
 
     lim = args.limit or None

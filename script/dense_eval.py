@@ -79,7 +79,7 @@ def main() -> None:
     t0 = time.time()
     dense = Q @ C.T  # (1000, 50000)
     dense_rank = [list(np.argsort(-row)[:100]) for row in dense]
-    print(f"dense: {time.time()-t0:.1f}s", flush=True)
+    print(f"dense: {time.time() - t0:.1f}s", flush=True)
 
     docs = [
         tokenize(
@@ -100,7 +100,7 @@ def main() -> None:
         for q in held
     ]
     bm_rank = [list(np.argsort(-row)[:100]) for row in bm]
-    print(f"bm25: {time.time()-t0:.1f}s", flush=True)
+    print(f"bm25: {time.time() - t0:.1f}s", flush=True)
 
     A, B = range(0, 500), range(500, 1000)
     ks = (1, 10, 100)

@@ -47,7 +47,7 @@ def main() -> None:
     ]
     idx = build_index(docs)
     ids = [c["item_id"] for c in cat]
-    print(f"index built: {len(docs)} docs ({time.time()-t0:.1f}s)", flush=True)
+    print(f"index built: {len(docs)} docs ({time.time() - t0:.1f}s)", flush=True)
 
     fieldnames = ["query_id"] + [f"item_id_{r}" for r in range(1, TOP_K + 1)]
     with open(args.out, "w", newline="", encoding="utf-8") as f:
@@ -73,7 +73,7 @@ def main() -> None:
                 }
             )
             if n % 2000 == 0:
-                print(f"{n}/{len(test)} queries ({time.time()-t0:.0f}s)", flush=True)
+                print(f"{n}/{len(test)} queries ({time.time() - t0:.0f}s)", flush=True)
     print(
         f"rows written: {len(test)}; rows padded (fewer than 10 BM25 hits): {short}",
         flush=True,

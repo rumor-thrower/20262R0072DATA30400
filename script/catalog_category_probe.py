@@ -110,5 +110,5 @@ for iid, gold in ev:
 n = len(ev)
 print(
     f"product-side leaf accuracy (n={n}, fit={N}): "
-    + ", ".join(f"@{k}={hit[k]/n:.3f}" for k in ks)
+    + ", ".join(f"@{k}={hit[k] / n:.3f}" for k in ks)
 )

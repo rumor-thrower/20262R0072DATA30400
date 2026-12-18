@@ -176,7 +176,7 @@ def main() -> None:
     X, y = np.vstack(X), np.concatenate(y)
     print(
         f"train: {len(Tq_q)} queries, {len(y)} rows, "
-        f"positives {int(y.sum())} ({time.time()-t0:.0f}s)",
+        f"positives {int(y.sum())} ({time.time() - t0:.0f}s)",
         flush=True,
     )
     model = HistGradientBoostingClassifier(
@@ -187,7 +187,7 @@ def main() -> None:
         # set before the ranking pool forks, so workers inherit it without pickling
         model
     )
-    print(f"model fit ({time.time()-t0:.0f}s)", flush=True)
+    print(f"model fit ({time.time() - t0:.0f}s)", flush=True)
 
     Ts = np.load(os.path.join(args.emb_dir, "test_emb.npy")).astype(np.float32)
     tq = json.load(open(os.path.join(args.emb_dir, "test_qids.json")))
@@ -210,7 +210,7 @@ def main() -> None:
         ):
             results[qid] = top
             if k % 2000 == 0:
-                print(f"{k}/{len(test)} queries ({time.time()-t0:.0f}s)", flush=True)
+                print(f"{k}/{len(test)} queries ({time.time() - t0:.0f}s)", flush=True)
 
     fields = ["query_id"] + [f"item_id_{r}" for r in range(1, TOP_K + 1)]
     with open(args.out, "w", newline="", encoding="utf-8") as fh:

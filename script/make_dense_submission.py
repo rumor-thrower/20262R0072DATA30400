@@ -39,12 +39,12 @@ def main() -> None:
     C = np.load(f"{args.emb_dir}/catalog_emb.npy").astype(np.float32)
     T = np.load(f"{args.emb_dir}/test_emb.npy").astype(np.float32)
     tq = json.load(open(f"{args.emb_dir}/test_qids.json"))
-    assert (
-        len(tq) == len(test) == len(T)
-    ), "test embeddings do not match test_queries.json"
-    assert [
-        q["query_id"] for q in test
-    ] == tq, "test embedding order does not match test_queries.json"
+    assert len(tq) == len(test) == len(T), (
+        "test embeddings do not match test_queries.json"
+    )
+    assert [q["query_id"] for q in test] == tq, (
+        "test embedding order does not match test_queries.json"
+    )
 
     n = args.limit or len(test)
     fields = ["query_id"] + [f"item_id_{r}" for r in range(1, TOP_K + 1)]
@@ -69,7 +69,7 @@ def main() -> None:
                     }
                 )
             print(
-                f"{min(s + CHUNK, n)}/{n} queries ({time.time()-t0:.0f}s)", flush=True
+                f"{min(s + CHUNK, n)}/{n} queries ({time.time() - t0:.0f}s)", flush=True
             )
     print(f"rows written: {n}", flush=True)
 

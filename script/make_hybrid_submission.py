@@ -49,9 +49,9 @@ def main() -> None:
     C = np.load(os.path.join(args.emb_dir, "catalog_emb.npy")).astype(np.float32)
     T = np.load(os.path.join(args.emb_dir, "test_emb.npy")).astype(np.float32)
     tq = json.load(open(os.path.join(args.emb_dir, "test_qids.json")))
-    assert (
-        len(tq) == len(test) == len(T)
-    ), "test embeddings do not match test_queries.json"
+    assert len(tq) == len(test) == len(T), (
+        "test embeddings do not match test_queries.json"
+    )
     row_of = {qid: i for i, qid in enumerate(tq)}
 
     docs = [
@@ -90,7 +90,7 @@ def main() -> None:
                 }
             )
             if k % 1000 == 0:
-                print(f"{k}/{n} queries ({time.time()-t0:.0f}s)", flush=True)
+                print(f"{k}/{n} queries ({time.time() - t0:.0f}s)", flush=True)
     print(f"rows written: {n}", flush=True)
 
     with open(args.out, "r", newline="", encoding="utf-8") as f:

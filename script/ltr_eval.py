@@ -131,7 +131,7 @@ def main() -> None:
     X, y = np.vstack(X), np.concatenate(y)
     print(
         f"train: {len(tqids)} queries, {len(y)} candidate rows, "
-        f"positives {int(y.sum())} ({time.time()-t0:.0f}s)",
+        f"positives {int(y.sum())} ({time.time() - t0:.0f}s)",
         flush=True,
     )
 
@@ -139,7 +139,7 @@ def main() -> None:
         max_iter=300, learning_rate=0.05, random_state=SEED
     )
     model.fit(X, y)
-    print(f"model fit ({time.time()-t0:.0f}s)", flush=True)
+    print(f"model fit ({time.time() - t0:.0f}s)", flush=True)
 
     # ---- held-out evaluation
     Hq = np.load(os.path.join(args.emb_dir, "heldout_emb.npy")).astype(np.float32)
@@ -161,7 +161,7 @@ def main() -> None:
     print(
         f"held-out: {len(gold)} queries, "
         f"candidate recall (union of top-100s) = {np.mean(in_cand):.3f} "
-        f"({time.time()-t0:.0f}s)"
+        f"({time.time() - t0:.0f}s)"
     )
     for name, r in (
         ("BM25 (cand-restricted)", ranks_bm),

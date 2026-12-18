@@ -98,8 +98,8 @@ for q in ev:
 
 n = len(ev)
 print(f"eval n={n}, fit n={N}, leaves={len(cent_n)}")
-print("leaf recall@k: " + ", ".join(f"@{k}={hit[k]/n:.3f}" for k in ks))
+print("leaf recall@k: " + ", ".join(f"@{k}={hit[k] / n:.3f}" for k in ks))
 print(
-    f"level-1 hit in top-10 leaves: {hit_l1/n:.3f}; "
-    f"level-2 hit in top-10 leaves: {hit_l2/n:.3f}"
+    f"level-1 hit in top-10 leaves: {hit_l1 / n:.3f}; "
+    f"level-2 hit in top-10 leaves: {hit_l2 / n:.3f}"
 )

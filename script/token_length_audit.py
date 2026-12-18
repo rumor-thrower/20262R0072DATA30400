@@ -420,9 +420,9 @@ def check(x: Any, path: str = "root") -> None:
             check(v, f"{path}.{k}")
     elif isinstance(x, list):
         for v in x:
-            assert v is None or isinstance(
-                v, (int, float, bool)
-            ), f"non-numeric list item at {path}"
+            assert v is None or isinstance(v, (int, float, bool)), (
+                f"non-numeric list item at {path}"
+            )
     elif not (x is None or isinstance(x, (int, float, bool))):
         raise AssertionError(f"non-numeric leaf at {path}: {type(x).__name__}")
 
