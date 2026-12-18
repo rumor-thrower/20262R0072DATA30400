@@ -1,0 +1,5 @@
+[flake8]
+max-line-length = 88
+# E203: whitespace before ':' in slices, which black produces; W503: line break before binary operator
+extend-ignore = E203, W503
+exclude = .venv,embeddings,submission,data,cleaner
