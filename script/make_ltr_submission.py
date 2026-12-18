@@ -10,16 +10,22 @@ Usage: python make_ltr_submission.py --data-dir DATA --emb-dir EMB --out FILE [-
 """
 
 import argparse
-import csv
 import json
 import multiprocessing as mp
 import os
 import random
 import sys
 import time
+from collections.abc import Iterator
 from typing import Any
 
-from common import product_text, query_text, validate_submission
+from common import (
+    TOP_K,
+    product_text,
+    query_text,
+    validate_submission,
+    write_submission,
+)
 
 # One thread per process: each worker does its own matrix-vector products and tree
 # predictions, and
@@ -35,14 +41,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bm25_probe import build_index, tokenize  # noqa: E402
 from ltr_eval import SEED, candidates_for  # noqa: E402
 
-TOP_K = 10
 G: dict[str, Any] = {}  # shared with forked workers: index, C, extra, ids, n
 
 
 def _train_row(
-    args: tuple[str, list[str], np.ndarray, int],
+    args: tuple[list[str], np.ndarray, int],
 ) -> tuple[np.ndarray, np.ndarray]:
-    qid, tokens, qv, gold_pos = args
+    tokens, qv, gold_pos = args
     cand, f = candidates_for(tokens, G["index"], G["C"], qv, G["n"])
     f = np.column_stack([f, G["extra"][cand]])
     return f, (cand == gold_pos).astype(np.int8)
@@ -80,8 +85,7 @@ def main() -> None:
         open(os.path.join(args.data_dir, "test_queries.json"), encoding="utf-8")
     )
     assert len(cat) == 50_000 and (args.limit or len(test) == 19_858)
-    if args.limit:
-        test = test[: args.limit]
+    test = test[: args.limit or None]  # --limit 0 keeps everything
     ids = [c["item_id"] for c in cat]
     pos = {x: i for i, x in enumerate(ids)}
     n = len(ids)
@@ -93,8 +97,7 @@ def main() -> None:
     Tq = np.load(os.path.join(args.emb_dir, "train_emb.npy")).astype(np.float32)
     tqids = json.load(open(os.path.join(args.emb_dir, "train_qids.json")))
     train_by_id = {q["query_id"]: q for q in tr}
-    if args.limit:
-        tqids, Tq = tqids[: args.limit], Tq[: args.limit]
+    tqids, Tq = tqids[: args.limit or None], Tq[: args.limit or None]
     Tq_q = [train_by_id[x] for x in tqids]
 
     C = np.load(os.path.join(args.emb_dir, "catalog_emb.npy")).astype(np.float32)
@@ -121,7 +124,6 @@ def main() -> None:
     t0 = time.time()
     train_args = [
         (
-            q["query_id"],
             tokenize(query_text(q)),
             Tq[k],
             pos[q["item_id"]],
@@ -164,27 +166,19 @@ def main() -> None:
         )
         for q in test
     ]
-    results = {}
-    with ctx.Pool(args.workers) as pool:
-        for k, (qid, top) in enumerate(
-            pool.imap(_rank_row, rank_args, chunksize=32), 1
-        ):
-            results[qid] = top
-            if k % 2000 == 0:
-                print(f"{k}/{len(test)} queries ({time.time() - t0:.0f}s)", flush=True)
 
-    fields = ["query_id"] + [f"item_id_{r}" for r in range(1, TOP_K + 1)]
-    with open(args.out, "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=fields)
-        w.writeheader()
-        for q in test:
-            top = results[q["query_id"]]
-            w.writerow(
-                {
-                    "query_id": q["query_id"],
-                    **{f"item_id_{r}": top[r - 1] for r in range(1, TOP_K + 1)},
-                }
-            )
+    def rows() -> Iterator[tuple[str, list[str]]]:
+        with ctx.Pool(args.workers) as pool:
+            for k, (qid, top) in enumerate(
+                pool.imap(_rank_row, rank_args, chunksize=32), 1
+            ):
+                yield qid, top
+                if k % 2000 == 0:
+                    print(
+                        f"{k}/{len(test)} queries ({time.time() - t0:.0f}s)", flush=True
+                    )
+
+    write_submission(args.out, rows())
     print(f"rows written: {len(test)}", flush=True)
 
     validate_submission(args.out, [q["query_id"] for q in test], ids)

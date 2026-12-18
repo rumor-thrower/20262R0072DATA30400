@@ -7,6 +7,7 @@ drift apart. Changing any seed or text format here changes every script at once.
 
 import csv
 import random
+from collections.abc import Iterable
 from typing import Any
 
 # held-out evaluation queries; never used for training
@@ -15,6 +16,7 @@ HELDOUT_N = 1000
 # LTR / fine-tune training draw, taken from the non-held-out queries
 LTR_SAMPLE_SEED = 7
 HYBRID_ALPHA = 0.2  # BM25 weight in the hybrid score (BM25 + dense)
+TOP_K = 10  # items per query in a submission
 
 
 def heldout_queries(tr: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -46,7 +48,7 @@ def query_text(q: dict[str, Any]) -> str:
 
 
 def validate_submission(
-    path: str, expected_qids: list[str], cat_ids: list[str], top_k: int = 10
+    path: str, expected_qids: list[str], cat_ids: list[str], top_k: int = TOP_K
 ) -> None:
     """Read back a submission CSV and check its shape, query order, and item IDs."""
     with open(path, "r", newline="", encoding="utf-8") as fh:
@@ -62,3 +64,18 @@ def validate_submission(
         pred = [r[f"item_id_{k}"] for k in range(1, top_k + 1)]
         if len(set(pred)) != top_k or not all(p in cat_set for p in pred):
             raise ValueError(f"invalid ranking for {r['query_id']}: {pred}")
+
+
+def write_submission(path: str, rows: Iterable[tuple[str, list[str]]]) -> None:
+    """Write one `query_id, item_id_1..item_id_TOP_K` row per query."""
+    fields = ["query_id"] + [f"item_id_{r}" for r in range(1, TOP_K + 1)]
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields)
+        w.writeheader()
+        for qid, top in rows:
+            w.writerow(
+                {
+                    "query_id": qid,
+                    **{f"item_id_{r}": top[r - 1] for r in range(1, TOP_K + 1)},
+                }
+            )

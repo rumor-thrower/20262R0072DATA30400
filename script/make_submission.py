@@ -9,18 +9,21 @@ Usage: DATA_DIR=/path/to/data python make_submission.py --out /path/to/submissio
 """
 
 import argparse
-import csv
 import json
 import os
 import sys
 import time
 
-from common import product_text, query_text, validate_submission
+from common import (
+    TOP_K,
+    product_text,
+    query_text,
+    validate_submission,
+    write_submission,
+)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bm25_probe import build_index, search, tokenize  # noqa: E402
-
-TOP_K = 10
 
 
 def main() -> None:
@@ -39,31 +42,24 @@ def main() -> None:
     ids = [c["item_id"] for c in cat]
     print(f"index built: {len(docs)} docs ({time.time() - t0:.1f}s)", flush=True)
 
-    fieldnames = ["query_id"] + [f"item_id_{r}" for r in range(1, TOP_K + 1)]
-    with open(args.out, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fieldnames)
-        w.writeheader()
-        short = 0
-        for n, q in enumerate(test, 1):
-            qtoks = tokenize(query_text(q))
-            top = [ids[i] for i in search(idx, qtoks, TOP_K)]
-            if (
-                len(top) < TOP_K
-            ):  # sparse match: pad with catalog order so each row has 10 distinct items
-                short += 1
-                for x in ids:
-                    if len(top) == TOP_K:
-                        break
-                    if x not in top:
-                        top.append(x)
-            w.writerow(
-                {
-                    "query_id": q["query_id"],
-                    **{f"item_id_{r}": top[r - 1] for r in range(1, TOP_K + 1)},
-                }
-            )
-            if n % 2000 == 0:
-                print(f"{n}/{len(test)} queries ({time.time() - t0:.0f}s)", flush=True)
+    rows_out: list[tuple[str, list[str]]] = []
+    short = 0
+    for n, q in enumerate(test, 1):
+        qtoks = tokenize(query_text(q))
+        top = [ids[i] for i in search(idx, qtoks, TOP_K)]
+        if (
+            len(top) < TOP_K
+        ):  # sparse match: pad with catalog order so each row has 10 distinct items
+            short += 1
+            for x in ids:
+                if len(top) == TOP_K:
+                    break
+                if x not in top:
+                    top.append(x)
+        rows_out.append((q["query_id"], top))
+        if n % 2000 == 0:
+            print(f"{n}/{len(test)} queries ({time.time() - t0:.0f}s)", flush=True)
+    write_submission(args.out, rows_out)
     print(
         f"rows written: {len(test)}; rows padded (fewer than 10 BM25 hits): {short}",
         flush=True,

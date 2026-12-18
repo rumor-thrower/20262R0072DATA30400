@@ -10,14 +10,14 @@ N]
 """
 
 import argparse
-import csv
 import json
 import time
+from collections.abc import Iterator
 
 import numpy as np
-from common import validate_submission
+from common import TOP_K, validate_submission, write_submission
+from dense_eval import top_k_desc
 
-TOP_K = 10
 CHUNK = 1000
 
 
@@ -48,30 +48,22 @@ def main() -> None:
     )
 
     n = args.limit or len(test)
-    fields = ["query_id"] + [f"item_id_{r}" for r in range(1, TOP_K + 1)]
     t0 = time.time()
-    with open(args.out, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
+
+    def rows() -> Iterator[
+        tuple[str, list[str]]
+    ]:  # one chunk of similarities at a time, so memory stays bounded
         for s in range(0, n, CHUNK):
             S = (
                 T[s : min(s + CHUNK, n)] @ C.T
-            )  # cosine similarity; both sides are L2-normalised
+            )  # cosine similarity, both sides L2-normalised
             for j in range(S.shape[0]):
-                row = S[j]
-                top = np.argpartition(-row, TOP_K)[:TOP_K]
-                top = top[np.argsort(-row[top])]
-                w.writerow(
-                    {
-                        "query_id": tq[s + j],
-                        **{
-                            f"item_id_{r}": ids[top[r - 1]] for r in range(1, TOP_K + 1)
-                        },
-                    }
-                )
+                yield tq[s + j], [ids[i] for i in top_k_desc(S[j], TOP_K)]
             print(
                 f"{min(s + CHUNK, n)}/{n} queries ({time.time() - t0:.0f}s)", flush=True
             )
+
+    write_submission(args.out, rows())
     print(f"rows written: {n}", flush=True)
 
     validate_submission(args.out, tq[:n], ids)

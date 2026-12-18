@@ -12,20 +12,25 @@ Usage: python make_hybrid_submission.py --data-dir DATA --emb-dir EMB --out FILE
 """
 
 import argparse
-import csv
 import json
 import os
 import sys
 import time
+from collections.abc import Iterator
 
 import numpy as np
-from common import HYBRID_ALPHA, product_text, query_text, validate_submission
+from common import (
+    HYBRID_ALPHA,
+    TOP_K,
+    product_text,
+    query_text,
+    validate_submission,
+    write_submission,
+)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bm25_probe import build_index, tokenize  # noqa: E402
-from dense_eval import bm25_full, minmax  # noqa: E402
-
-TOP_K = 10
+from dense_eval import bm25_full, minmax, top_k_desc  # noqa: E402
 
 
 def main() -> None:
@@ -59,25 +64,20 @@ def main() -> None:
     index = build_index(docs)
     n = args.limit or len(test)
     t0 = time.time()
-    fields = ["query_id"] + [f"item_id_{r}" for r in range(1, TOP_K + 1)]
-    with open(args.out, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
+    n = args.limit or len(test)
+    t0 = time.time()
+
+    def rows() -> Iterator[tuple[str, list[str]]]:
         for k, q in enumerate(test[:n], 1):
             i = row_of[q["query_id"]]
             bm = bm25_full(index, tokenize(query_text(q)), len(ids))
             dn = C @ T[i]
             score = args.alpha * minmax(bm) + (1 - args.alpha) * minmax(dn)
-            top = np.argpartition(-score, TOP_K)[:TOP_K]
-            top = top[np.argsort(-score[top])]
-            w.writerow(
-                {
-                    "query_id": q["query_id"],
-                    **{f"item_id_{r}": ids[top[r - 1]] for r in range(1, TOP_K + 1)},
-                }
-            )
+            yield q["query_id"], [ids[j] for j in top_k_desc(score, TOP_K)]
             if k % 1000 == 0:
                 print(f"{k}/{n} queries ({time.time() - t0:.0f}s)", flush=True)
+
+    write_submission(args.out, rows())
     print(f"rows written: {n}", flush=True)
 
     validate_submission(args.out, [q["query_id"] for q in test[:n]], ids)

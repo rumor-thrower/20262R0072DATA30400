@@ -24,6 +24,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bm25_probe import BM25Index, build_index, tokenize  # noqa: E402
 
 
+def top_k_desc(scores: np.ndarray, k: int) -> np.ndarray:
+    """Indices of the k largest scores, best first."""
+    top = np.argpartition(-scores, k)[:k]
+    return top[np.argsort(-scores[top])]
+
+
 def bm25_full(index: BM25Index, qtoks: list[str], n_docs: int) -> np.ndarray:
     post, idf, lens, avgdl, k1, b = index
     out = np.zeros(n_docs, dtype=np.float32)
