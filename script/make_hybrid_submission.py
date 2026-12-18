@@ -1,11 +1,14 @@
 """Hybrid test submission: BM25 + bge-m3 dense, weight alpha on min-max normalised BM25 (chosen by dense_eval.py).
 
-Inputs: data dir (catalog.json, test_queries.json) and the embedding folder written by dense_encode.py
+Inputs: data dir (catalog.json, test_queries.json) and the embedding folder written by
+dense_encode.py
 (catalog_emb.npy, catalog_ids.json, test_emb.npy, test_qids.json).
-Output: query_id, item_id_1..item_id_10 (1st = best), validated like dummy_baseline.ipynb.
+Output: query_id, item_id_1..item_id_10 (1st = best), validated like
+dummy_baseline.ipynb.
 Review text is read locally and never printed.
 
-Usage: python make_hybrid_submission.py --data-dir DATA --emb-dir EMB --out FILE [--alpha 0.2] [--limit N]
+Usage: python make_hybrid_submission.py --data-dir DATA --emb-dir EMB --out FILE
+[--alpha 0.2] [--limit N]
 """
 
 import argparse

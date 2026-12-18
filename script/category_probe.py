@@ -1,7 +1,9 @@
 """Leaf-category predictability probe (stdlib only, aggregate numbers only).
 
-Review-side classifier: TF-IDF centroid per leaf, fit on 80% of train_gold, evaluated on the held-out 20%.
-Answers: how often is the gold leaf inside the top-k predicted leaves (hard-filter ceiling)?
+Review-side classifier: TF-IDF centroid per leaf, fit on 80% of train_gold, evaluated on
+the held-out 20%.
+Answers: how often is the gold leaf inside the top-k predicted leaves (hard-filter
+ceiling)?
 Usage: DATA_DIR=/path/to/data python category_probe.py
 """
 

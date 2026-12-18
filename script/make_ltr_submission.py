@@ -1,10 +1,13 @@
 """LTR test submission: train the seed-42 GBDT on the train sample, then rank each test query's candidates.
 
-Same features and model as ltr_eval.py (see that file). Queries are split across worker processes
-(fork), because BM25 scoring is single-threaded Python. Output: query_id, item_id_1..item_id_10,
+Same features and model as ltr_eval.py (see that file). Queries are split across worker
+processes
+(fork), because BM25 scoring is single-threaded Python. Output: query_id,
+item_id_1..item_id_10,
 validated like dummy_baseline.ipynb. Review text is read locally and never printed.
 
-Usage: python make_ltr_submission.py --data-dir DATA --emb-dir EMB --out FILE [--workers 6]
+Usage: python make_ltr_submission.py --data-dir DATA --emb-dir EMB --out FILE [--workers
+6]
 """
 
 import argparse
@@ -16,8 +19,10 @@ import random
 import sys
 import time
 
-# One thread per process: each worker does its own matrix-vector products and tree predictions, and
-# BLAS/OpenMP threads inside forked workers oversubscribe the cores (and can stall after fork).
+# One thread per process: each worker does its own matrix-vector products and tree
+# predictions, and
+# BLAS/OpenMP threads inside forked workers oversubscribe the cores (and can stall after
+# fork).
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
@@ -98,8 +103,10 @@ def main():
     pos = {x: i for i, x in enumerate(ids)}
     n = len(ids)
 
-    # The training sample is the one whose embeddings were produced (train_qids.json), so it is
-    # exactly the sample dense_encode.py --train-sample drew (seed 7, held-out queries excluded).
+    # The training sample is the one whose embeddings were produced (train_qids.json),
+    # so it is
+    # exactly the sample dense_encode.py --train-sample drew (seed 7, held-out queries
+    # excluded).
     Tq = np.load(os.path.join(args.emb_dir, "train_emb.npy")).astype(np.float32)
     tqids = json.load(open(os.path.join(args.emb_dir, "train_qids.json")))
     train_by_id = {q["query_id"]: q for q in tr}
@@ -168,7 +175,8 @@ def main():
     )
     model.fit(X, y)
     G["model"] = (
-        model  # set before the ranking pool forks, so workers inherit it without pickling
+        # set before the ranking pool forks, so workers inherit it without pickling
+        model
     )
     print(f"model fit ({time.time()-t0:.0f}s)", flush=True)
 

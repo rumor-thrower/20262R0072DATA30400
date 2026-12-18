@@ -1,23 +1,37 @@
 """Aggregate-only bert-base-uncased token-length audit for the 5-review queries (DATA304 final project).
 
-No review text is ever printed or written: every output leaf is a number/bool/None (guard `check`).
+No review text is ever printed or written: every output leaf is a number/bool/None
+(guard `check`).
 
 Usage
-  DATA_DIR=/path/with/json python token_length_audit.py --out toklen_stats.json [--sample 0] [--tokenizer bert-base-uncased]
-  python token_length_audit.py --plot toklen_stats.json --fig toklen_hist.png      # figure from the numbers-only JSON
-  python token_length_audit.py --decide toklen_stats.json                           # apply the pre-set decision rules
+  DATA_DIR=/path/with/json python token_length_audit.py --out toklen_stats.json
+  [--sample 0] [--tokenizer bert-base-uncased]
+  python token_length_audit.py --plot toklen_stats.json --fig toklen_hist.png      #
+  figure from the numbers-only JSON
+  python token_length_audit.py --decide toklen_stats.json                           #
+  apply the pre-set decision rules
 
-Reads train_gold.json and (if present) test_queries.json; record = {query_id, reviews: [{text, ...} x5], ...}.
-Per split, on the SAME set of queries (all, or a seed-42 sample of --sample queries per split):
-  * query length, "sep" format  = [CLS] r1 [SEP] r2 [SEP] ... r5 [SEP]   = sum(n_i) + 6  (format of prereg v1.1 D3)
+Reads train_gold.json and (if present) test_queries.json; record = {query_id, reviews:
+[{text, ...} x5], ...}.
+Per split, on the SAME set of queries (all, or a seed-42 sample of --sample queries per
+split):
+  * query length, "sep" format  = [CLS] r1 [SEP] r2 [SEP] ... r5 [SEP]   = sum(n_i) +
+  6  (format of prereg v1.1 D3)
   * query length, "space" format = [CLS] r1 r2 ... r5 [SEP]              = sum(n_i) + 2
-  * per-review length            = [CLS] r_i [SEP]                       = n_i + 2   (non-empty reviews)
-  n_i = wordpiece count of review i without special tokens. A sequence is truncated iff its length > max_length.
-Additivity sum(n_i) == len(tokenize(" ".join(texts))) is checked on every query and the mismatch count reported.
-Truncation retention (kept tokens / total) is reported for three query-side policies at L in {256, 512}:
-  naive_tail (keep the first L-6 content tokens), fixed per-review budget floor((L-6)/5) (= 50 / 101),
-  water-filling budget (unused budget of short reviews is redistributed), and for per-review encoding at
-  Lr in {64, 128, 256}. Cost proxies: tokens and sum(len^2) per query (dynamic padding) relative to concat@512.
+  * per-review length            = [CLS] r_i [SEP]                       = n_i + 2
+  (non-empty reviews)
+  n_i = wordpiece count of review i without special tokens. A sequence is truncated
+  iff its length > max_length.
+Additivity sum(n_i) == len(tokenize(" ".join(texts))) is checked on every query and the
+mismatch count reported.
+Truncation retention (kept tokens / total) is reported for three query-side policies at
+L in {256, 512}:
+  naive_tail (keep the first L-6 content tokens), fixed per-review budget
+  floor((L-6)/5) (= 50 / 101),
+  water-filling budget (unused budget of short reviews is redistributed), and for per-
+  review encoding at
+  Lr in {64, 128, 256}. Cost proxies: tokens and sum(len^2) per query (dynamic
+  padding) relative to concat@512.
 """
 
 import argparse
@@ -232,7 +246,8 @@ def audit_split(qs, tok, sample, name):
         }
     out["truncation"] = trunc
 
-    # cost proxies per query with dynamic padding (tokens processed; sum len^2 ~ attention); relative to concat@512
+    # cost proxies per query with dynamic padding (tokens processed; sum len^2 ~
+    # attention); relative to concat@512
     def cost(lens_list):
         return float(np.mean([np.sum(l) for l in lens_list])), float(
             np.mean([np.sum(np.square(l)) for l in lens_list])
@@ -282,8 +297,10 @@ def audit_split(qs, tok, sample, name):
     return out
 
 
-# ---- decision rules, fixed BEFORE seeing real numbers (thresholds are arbitrary choices, stated in the design note) ----
-T_NEGLIGIBLE = 0.01  # share of queries/reviews truncated that counts as "inputs effectively identical"
+# ---- decision rules, fixed BEFORE seeing real numbers (thresholds are arbitrary
+# choices, stated in the design note) ----
+# share of queries/reviews truncated that counts as "inputs effectively identical"
+T_NEGLIGIBLE = 0.01
 T_SMALL = 0.05  # share of queries over 256 that still allows a 256 candidate
 T_RET_P05 = (
     0.90  # 5th-percentile water-filling retention at 256 required for the 256 candidate
@@ -458,7 +475,8 @@ def main():
     from transformers import AutoTokenizer
     from transformers.utils import logging as hf_logging
 
-    hf_logging.set_verbosity_error()  # silences the ">512 tokens" warning; we only count tokens
+    # silences the ">512 tokens" warning; we only count tokens
+    hf_logging.set_verbosity_error()
     tok = AutoTokenizer.from_pretrained(args.tokenizer)
     assert tok.is_fast, "use the fast tokenizer"
     d = os.environ["DATA_DIR"]

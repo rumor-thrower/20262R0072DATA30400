@@ -1,11 +1,15 @@
 """Dense-only test submission from bge-m3 embeddings (no BM25, no hybrid weight).
 
-Inputs: data dir (catalog.json, test_queries.json) and an embedding folder written by dense_encode.py
-(catalog_emb.npy, catalog_ids.json, test_emb.npy, test_qids.json). Works for the base or fine-tuned model.
-Output: query_id, item_id_1..item_id_10 (1st = best), validated like make_hybrid_submission.py.
+Inputs: data dir (catalog.json, test_queries.json) and an embedding folder written by
+dense_encode.py
+(catalog_emb.npy, catalog_ids.json, test_emb.npy, test_qids.json). Works for the base or
+fine-tuned model.
+Output: query_id, item_id_1..item_id_10 (1st = best), validated like
+make_hybrid_submission.py.
 Review text is read locally and never printed.
 
-Usage: python make_dense_submission.py --data-dir DATA --emb-dir EMB --out FILE [--limit N]
+Usage: python make_dense_submission.py --data-dir DATA --emb-dir EMB --out FILE [--limit
+N]
 """
 
 import argparse

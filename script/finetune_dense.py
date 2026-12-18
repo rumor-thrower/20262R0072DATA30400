@@ -1,14 +1,17 @@
 """Contrastively fine-tune BAAI/bge-m3 on (review query, gold product) pairs (run on a GPU runtime, e.g. SageMaker Lab).
 
-Training pairs come only from train_gold.json minus the 1,000 held-out queries (same rule as dense_eval.py),
-so held-out evaluation stays clean. Loss: MultipleNegativesRankingLoss (in-batch negatives).
+Training pairs come only from train_gold.json minus the 1,000 held-out queries (same
+rule as dense_eval.py),
+so held-out evaluation stays clean. Loss: MultipleNegativesRankingLoss (in-batch
+negatives).
 Product text and query text follow dense_encode.py exactly.
 
 Writes the fine-tuned model to --out-dir. Then encode and evaluate with:
   python dense_encode.py --data-dir DATA --out-dir OUT_EMB --model OUT_DIR
   python dense_eval.py  ...  (point it at OUT_EMB as usual)
 
-Usage: python finetune_dense.py --data-dir DATA --out-dir ft_bge_m3 [--epochs 1] [--batch 16] [--lr 1e-5]
+Usage: python finetune_dense.py --data-dir DATA --out-dir ft_bge_m3 [--epochs 1]
+[--batch 16] [--lr 1e-5]
 """
 
 import argparse
@@ -69,11 +72,13 @@ def main():
     tr = json.load(
         open(os.path.join(args.data_dir, "train_gold.json"), encoding="utf-8")
     )
-    # Same held-out rule as dense_eval.py / dense_encode.py: these 1,000 queries are never trained on.
+    # Same held-out rule as dense_eval.py / dense_encode.py: these 1,000 queries are
+    # never trained on.
     held_ids = {q["query_id"] for q in random.Random(42).sample(tr, 1000)}
     rest = [q for q in tr if q["query_id"] not in held_ids]
     if args.exclude_train_sample:
-        # Same draw as dense_encode.py --train-sample (seed 7 over the non-held-out list), so the LTR
+        # Same draw as dense_encode.py --train-sample (seed 7 over the non-held-out
+        # list), so the LTR
         # training queries get dense scores from a model that never saw their labels.
         ltr_ids = {
             q["query_id"]
@@ -103,7 +108,8 @@ def main():
         args.max_query
     )  # one max length for both sides of the pair during training
     loader = DataLoader(examples, shuffle=True, batch_size=args.batch, drop_last=True)
-    # MNRL: each query's positive is the product; the other products in the batch are negatives.
+    # MNRL: each query's positive is the product; the other products in the batch are
+    # negatives.
     loss = losses.MultipleNegativesRankingLoss(model)
 
     model.fit(

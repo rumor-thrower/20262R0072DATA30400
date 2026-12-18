@@ -1,8 +1,10 @@
 """Pure-stdlib BM25 probe on the DATA304 final-project data (aggregate numbers only, no text printed).
 
 Validation proxy: sample N train queries (seed 42); the gold item is train_gold.item_id.
-Queries = the 5 reviews concatenated. Documents = catalog title + features + description + store.
-Reports Recall@10 / @100 and the category statistics needed to judge a hard category filter.
+Queries = the 5 reviews concatenated. Documents = catalog title + features + description
++ store.
+Reports Recall@10 / @100 and the category statistics needed to judge a hard category
+filter.
 
 Usage: DATA_DIR=/path/to/data python bm25_probe.py [--n 500]
 """
@@ -93,7 +95,8 @@ def main():
     rng = random.Random(42)
     sample = rng.sample(tr, args.n)
     hits = {1: 0, 10: 0, 100: 0}
-    cat_hit_at10 = 0  # gold leaf appears among categories of retrieved TRAIN items (labelled pool only)
+    # gold leaf appears among categories of retrieved TRAIN items (labelled pool only)
+    cat_hit_at10 = 0
     train_items = {t["item_id"]: t["category_path"] for t in tr}
     t0 = time.time()
     for q in sample:

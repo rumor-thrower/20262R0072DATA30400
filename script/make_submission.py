@@ -1,7 +1,9 @@
 """BM25 baseline submission for the DATA304 final project (stdlib only).
 
-Query = the 5 reviews of a test query concatenated. Documents = title + store + features + description.
-Writes `query_id, item_id_1..item_id_10` (1st = most relevant), in the same format as dummy_baseline.ipynb,
+Query = the 5 reviews of a test query concatenated. Documents = title + store + features
++ description.
+Writes `query_id, item_id_1..item_id_10` (1st = most relevant), in the same format as
+dummy_baseline.ipynb,
 and validates it the same way. Review text is read locally and never printed.
 
 Usage: DATA_DIR=/path/to/data python make_submission.py --out /path/to/submission.csv

@@ -1,13 +1,16 @@
 """Encode catalog and queries with BAAI/bge-m3 for dense retrieval (run on a GPU runtime, e.g. SageMaker Lab).
 
 Writes, into --out-dir:
-  catalog_ids.json, catalog_emb.npy     (float16, L2-normalised, one row per catalog item)
-  heldout_qids.json, heldout_emb.npy    (the 1,000 held-out train queries, same sample as bm25 probes)
+  catalog_ids.json, catalog_emb.npy     (float16, L2-normalised, one row per catalog
+  item)
+  heldout_qids.json, heldout_emb.npy    (the 1,000 held-out train queries, same sample
+  as bm25 probes)
   test_qids.json, test_emb.npy          (all test queries)
 
 Product text = title + store + features (+ description), truncated to --max-doc tokens.
 Query text = the 5 reviews joined, truncated to --max-query tokens.
-Requires: sentence-transformers, torch (CUDA recommended). Review text stays in the runtime; nothing is sent elsewhere.
+Requires: sentence-transformers, torch (CUDA recommended). Review text stays in the
+runtime; nothing is sent elsewhere.
 
 Usage: python dense_encode.py --data-dir DATA --out-dir OUT [--limit N] [--device cuda]
 """
@@ -101,7 +104,8 @@ def main():
     if args.train_sample:
         held_ids = {q["query_id"] for q in held}
         rest = [q for q in tr if q["query_id"] not in held_ids]
-        # Same seed as the held-out rule; the held-out queries are never used for training.
+        # Same seed as the held-out rule; the held-out queries are never used for
+        # training.
         jobs.append(("train", random.Random(7).sample(rest, args.train_sample)))
     for name, qs in jobs:
         ids = [q["query_id"] for q in qs]

@@ -1,7 +1,9 @@
 """Product-side category predictability (stdlib only, aggregate numbers only).
 
-The 30k unlabelled catalog items have no category. Probe: fit a TF-IDF leaf centroid on the catalog
-text (title + store + features + description) of 16k labelled items, evaluate on 4k held-out labelled items.
+The 30k unlabelled catalog items have no category. Probe: fit a TF-IDF leaf centroid on
+the catalog
+text (title + store + features + description) of 16k labelled items, evaluate on 4k
+held-out labelled items.
 This is the error that a hard filter on catalog items would inherit.
 Usage: DATA_DIR=/path/to/data python catalog_category_probe.py
 """

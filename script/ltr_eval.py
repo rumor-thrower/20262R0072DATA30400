@@ -1,13 +1,18 @@
 """Learning-to-rank over BM25 + bge-m3 candidates (seed 42), evaluated on the 1,000 held-out queries.
 
-Candidates per query = union of BM25 top-100 and dense top-100. Each candidate gets features computed only from
-review text, catalog metadata and the two retrieval scores (no category labels, so no label leakage):
-  bm25 raw, bm25 min-max, dense cosine, dense min-max, bm25 rank, dense rank, hybrid (0.2/0.8) score,
+Candidates per query = union of BM25 top-100 and dense top-100. Each candidate gets
+features computed only from
+review text, catalog metadata and the two retrieval scores (no category labels, so no
+label leakage):
+  bm25 raw, bm25 min-max, dense cosine, dense min-max, bm25 rank, dense rank, hybrid
+  (0.2/0.8) score,
   product text length, has-store, has-features.
-Model: sklearn HistGradientBoostingClassifier (pointwise, label = gold item), trained on the train sample.
+Model: sklearn HistGradientBoostingClassifier (pointwise, label = gold item), trained on
+the train sample.
 Training queries never include the held-out queries.
 
-Needs numpy, scikit-learn, and embeddings from dense_encode.py --train-sample N (train_emb.npy, train_qids.json).
+Needs numpy, scikit-learn, and embeddings from dense_encode.py --train-sample N
+(train_emb.npy, train_qids.json).
 Usage: python ltr_eval.py --data-dir DATA --emb-dir EMB
 """
 
