@@ -12,9 +12,10 @@ import os
 import random
 import re
 import unicodedata
+from typing import Any
 
 
-def fold(s):
+def fold(s: str | None) -> str:
     """Lowercase, NFKD-normalize, and strip combining marks (café -> cafe).
 
     Non-Latin scripts are kept.
@@ -31,7 +32,7 @@ STOP = set(
 TOK = re.compile(r"\w+")  # Unicode-aware: keeps kana/hangul/accented letters
 
 
-def tokenize(s):
+def tokenize(s: str | None) -> list[str]:
     return [t for t in TOK.findall(fold(s)) if t not in STOP and len(t) > 1]
 
 
@@ -45,7 +46,7 @@ fit, ev = tr[:cut], tr[cut:]
 df: collections.Counter[str] = collections.Counter()
 
 
-def bag(q):
+def bag(q: dict[str, Any]) -> collections.Counter[str]:
     return collections.Counter(tokenize(" ".join(r["text"] for r in q["reviews"])))
 
 
@@ -56,7 +57,7 @@ N = len(fit_bags)
 idf = {t: math.log((N + 1) / (c + 1)) + 1 for t, c in df.items()}
 
 
-def vec(b):
+def vec(b: dict[str, int]) -> dict[str, float]:
     v = {t: (1 + math.log(c)) * idf[t] for t, c in b.items() if t in idf}
     n = math.sqrt(sum(x * x for x in v.values())) or 1.0
     return {t: x / n for t, x in v.items()}

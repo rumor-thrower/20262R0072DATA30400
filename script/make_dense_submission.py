@@ -20,7 +20,7 @@ TOP_K = 10
 CHUNK = 1000
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--emb-dir", required=True)

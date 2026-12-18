@@ -40,6 +40,7 @@ import argparse
 import json
 import os
 import random
+from typing import Any, Sequence
 
 import numpy as np
 
@@ -61,7 +62,7 @@ EDGES = list(range(0, 1025, 16))  # histogram bin edges (tokens); last bin open-
 D_MODEL = 768  # bert-base hidden size, for the FLOPs proxy
 
 
-def as_text(x):
+def as_text(x: Any) -> str:
     if x is None:
         return ""
     if isinstance(x, (list, tuple)):
@@ -69,7 +70,7 @@ def as_text(x):
     return str(x)
 
 
-def review_texts(q, counters):
+def review_texts(q: dict[str, Any], counters: dict[str, int]) -> list[str]:
     out = []
     revs = q.get("reviews")
     if not isinstance(revs, list):
@@ -88,7 +89,7 @@ def review_texts(q, counters):
     return out
 
 
-def stats(v, thresholds=()):
+def stats(v: Any, thresholds: Sequence[float] = ()) -> dict[str, Any]:
     v = np.asarray(v, dtype=float)
     if v.size == 0:
         return {"n": 0}
@@ -99,12 +100,12 @@ def stats(v, thresholds=()):
     return out
 
 
-def hist(v):
+def hist(v: Any) -> list[int]:
     v = np.minimum(np.asarray(v, dtype=float), EDGES[-1] - 1e-9)
     return np.histogram(v, bins=EDGES)[0].tolist()
 
 
-def waterfill(n, budget):
+def waterfill(n: Any, budget: float) -> np.ndarray:
     """Max-min fair allocation of `budget` content tokens over reviews.
 
     `n` holds the review lengths (array). Returns kept tokens per review.
@@ -122,7 +123,7 @@ def waterfill(n, budget):
     return np.minimum(n, np.floor(lo))
 
 
-def audit_split(qs, tok, sample, name):
+def audit_split(qs: Any, tok: Any, sample: Any, name: str) -> dict[str, Any]:
     counters = {
         k: 0
         for k in (
@@ -159,7 +160,7 @@ def audit_split(qs, tok, sample, name):
     n_arr = np.asarray(n_flat, dtype=float)
     r_len = n_arr[~empty] + 2
 
-    out = {
+    out: dict[str, Any] = {
         "n_queries_total": len(qs),
         "n_queries_used": len(idx),
         "n_reviews_used": len(flat),
@@ -253,13 +254,15 @@ def audit_split(qs, tok, sample, name):
 
     # cost proxies per query with dynamic padding (tokens processed; sum len^2 ~
     # attention); relative to concat@512
-    def cost(lens_list):
+    def cost(lens_list: Any) -> tuple[float, float]:
         return float(np.mean([np.sum(arr) for arr in lens_list])), float(
             np.mean([np.sum(np.square(arr)) for arr in lens_list])
         )
 
     def flops(
-        lens_list,
+        lens_list: Any,
+    ) -> (
+        float
     ):  # per layer per sequence: 24 d^2 L (QKV/out/FFN matmuls) + 4 d L^2 (QK^T, AV)
         return float(
             np.mean(
@@ -275,7 +278,7 @@ def audit_split(qs, tok, sample, name):
 
     ref_t, ref_a = cost([[min(x, 512)] for x in q_sep])
     ref_f = flops([[min(x, 512)] for x in q_sep])
-    c = {}
+    c: dict[str, Any] = {}
     for L in L_QUERY:
         t, a2 = cost([[min(x, L)] for x in q_sep])
         c[f"concat_L{L}"] = {
@@ -316,7 +319,7 @@ T_REVIEW_CUT = (
 T_KS = 0.05  # train-vs-test KS D above which length shift is flagged
 
 
-def decide(res, split="train"):
+def decide(res: dict[str, Any], split: str = "train") -> Any:
     r = res[split]
     q, t, c = (
         r["query_sep_tokens"],
@@ -325,7 +328,7 @@ def decide(res, split="train"):
     )
     s256, s512 = q["share_gt_256"], q["share_gt_512"]
     wf05 = t["L256"]["waterfill_retention_per_query"].get("p05", 1.0)
-    out = {}
+    out: dict[str, Any] = {}
     if s256 <= T_NEGLIGIBLE:
         out["Q1_max_length"] = (
             "256: >99% of queries "
@@ -409,7 +412,7 @@ def decide(res, split="train"):
     return out
 
 
-def check(x, path="root"):
+def check(x: Any, path: str = "root") -> None:
     """Only numbers, bools, None, and lists of numbers may leave this script."""
     if isinstance(x, dict):
         for k, v in x.items():
@@ -424,7 +427,7 @@ def check(x, path="root"):
         raise AssertionError(f"non-numeric leaf at {path}: {type(x).__name__}")
 
 
-def summary_lines(res):
+def summary_lines(res: dict[str, Any]) -> list[str]:
     rows = []
     for s in ("train", "test"):
         r = res.get(s)
@@ -464,7 +467,7 @@ def summary_lines(res):
     return rows
 
 
-def plot(json_path, fig_path):
+def plot(json_path: str, fig_path: str) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -491,7 +494,7 @@ def plot(json_path, fig_path):
     fig.savefig(fig_path, dpi=200)
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="toklen_stats.json")
     ap.add_argument(

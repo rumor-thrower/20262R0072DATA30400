@@ -21,7 +21,7 @@ from bm25_probe import build_index, search, tokenize  # noqa: E402
 TOP_K = 10
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     args = ap.parse_args()

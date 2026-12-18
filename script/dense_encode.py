@@ -26,7 +26,7 @@ import time
 import numpy as np
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--out-dir", required=True)
@@ -73,7 +73,7 @@ def main():
     # Same held-out rule as script/bm25_probe.py (random.Random(42).sample(train, n)).
     held = random.Random(42).sample(tr, 1000)
 
-    def enc(texts, max_len, name):
+    def enc(texts: list[str], max_len: int, name: str) -> np.ndarray:
         model.max_seq_length = max_len
         t0 = time.time()
         emb = model.encode(

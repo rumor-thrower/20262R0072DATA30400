@@ -37,14 +37,16 @@ TOP_K = 10
 G: dict[str, Any] = {}  # shared with forked workers: index, C, extra, ids, n
 
 
-def _train_row(args):
+def _train_row(
+    args: tuple[str, list[str], np.ndarray, int],
+) -> tuple[np.ndarray, np.ndarray]:
     qid, tokens, qv, gold_pos = args
     cand, f = candidates_for(tokens, G["index"], G["C"], qv, G["n"])
     f = np.column_stack([f, G["extra"][cand]])
     return f, (cand == gold_pos).astype(np.int8)
 
 
-def _rank_row(args):
+def _rank_row(args: tuple[str, list[str], np.ndarray]) -> tuple[str, list[str]]:
     qid, tokens, qv = args
     cand, f = candidates_for(tokens, G["index"], G["C"], qv, G["n"])
     f = np.column_stack([f, G["extra"][cand]])
@@ -67,7 +69,7 @@ def _rank_row(args):
     return qid, [G["ids"][i] for i in top]
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--emb-dir", required=True)
@@ -165,7 +167,8 @@ def main():
         )
         for k, q in enumerate(Tq_q)
     ]
-    X, y = [], []
+    X: Any = []
+    y: Any = []
     with ctx.Pool(args.workers) as pool:
         for f, lab in pool.imap(_train_row, train_args, chunksize=16):
             X.append(f)
@@ -210,8 +213,8 @@ def main():
                 print(f"{k}/{len(test)} queries ({time.time()-t0:.0f}s)", flush=True)
 
     fields = ["query_id"] + [f"item_id_{r}" for r in range(1, TOP_K + 1)]
-    with open(args.out, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
+    with open(args.out, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields)
         w.writeheader()
         for q in test:
             top = results[q["query_id"]]
@@ -223,8 +226,8 @@ def main():
             )
     print(f"rows written: {len(test)}", flush=True)
 
-    with open(args.out, "r", newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
+    with open(args.out, "r", newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
     cat_set = set(ids)
     assert len(rows) == len(test) and [r["query_id"] for r in rows] == [
         q["query_id"] for q in test

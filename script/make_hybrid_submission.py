@@ -27,7 +27,7 @@ from dense_eval import bm25_full, minmax  # noqa: E402
 TOP_K = 10
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--emb-dir", required=True)

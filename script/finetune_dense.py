@@ -19,9 +19,10 @@ import argparse
 import json
 import os
 import random
+from typing import Any
 
 
-def product_text(c):
+def product_text(c: dict[str, Any]) -> str:
     return " ".join(
         [
             c.get("title") or "",
@@ -32,11 +33,11 @@ def product_text(c):
     )
 
 
-def query_text(q):
+def query_text(q: dict[str, Any]) -> str:
     return " ".join(r["text"] for r in q["reviews"])
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--out-dir", required=True)

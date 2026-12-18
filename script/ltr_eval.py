@@ -24,19 +24,22 @@ import os
 import random
 import sys
 import time
+from typing import Any
 
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bm25_probe import build_index, tokenize  # noqa: E402
+from bm25_probe import BM25Index, build_index, tokenize  # noqa: E402
 from dense_eval import bm25_full, minmax  # noqa: E402
 
 SEED = 42
 K = 100
 
 
-def candidates_for(q_txt_tokens, index, C, qv, n):
+def candidates_for(
+    q_txt_tokens: list[str], index: BM25Index, C: np.ndarray, qv: np.ndarray, n: int
+) -> tuple[np.ndarray, np.ndarray]:
     bm = bm25_full(index, q_txt_tokens, n)
     dn = C @ qv
     bm_top = np.argsort(-bm)[:K]
@@ -61,7 +64,7 @@ def candidates_for(q_txt_tokens, index, C, qv, n):
     return cand, feats
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--emb-dir", required=True)
@@ -115,7 +118,8 @@ def main():
     train_by_id = {q["query_id"]: q for q in tr}
     if args.train_limit:
         tqids, Tq = tqids[: args.train_limit], Tq[: args.train_limit]
-    X, y = [], []
+    X: Any = []
+    y: Any = []
     for k, qid in enumerate(tqids):
         q = train_by_id[qid]
         cand, f = candidates_for(
