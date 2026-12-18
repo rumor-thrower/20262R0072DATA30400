@@ -36,7 +36,18 @@ def _rank_row(args):
     cand, f = candidates_for(tokens, G["index"], G["C"], qv, G["n"])
     f = np.column_stack([f, G["extra"][cand]])
     p = G["model"].predict_proba(f)[:, 1]
-    return qid, [G["ids"][i] for i in cand[np.argsort(-p)[:TOP_K]]]
+    mask = G["pool_mask"]
+    p = np.where(mask[cand], p, -1.0)  # items outside the candidate pool can never be ranked first
+    order = cand[np.argsort(-p)]
+    top = [int(i) for i in order if mask[i]][:TOP_K]
+    if len(top) < TOP_K:  # rare: too few pool items among the candidates, so fill from the dense ranking
+        dn = G["C"] @ qv
+        for i in np.argsort(-dn):
+            if mask[i] and int(i) not in top:
+                top.append(int(i))
+                if len(top) == TOP_K:
+                    break
+    return qid, [G["ids"][i] for i in top]
 
 
 def main():
@@ -46,6 +57,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--limit", type=int, default=0, help="smoke test: first N train and test queries only")
+    ap.add_argument("--pool", choices=["all", "unlabelled"], default="all",
+                    help="unlabelled: rank only products that have no gold label in train_gold.json")
     args = ap.parse_args()
     np.random.seed(SEED)
     random.seed(SEED)
@@ -79,7 +92,10 @@ def main():
         np.array([1.0 if (c.get("store") or "").strip() else 0.0 for c in cat], dtype=np.float32),
         np.array([1.0 if (c.get("features") or "").strip() else 0.0 for c in cat], dtype=np.float32),
     ])
-    G.update(index=index, C=C, extra=extra, ids=ids, n=n)
+    gold_ids = {q["item_id"] for q in tr}
+    pool_mask = np.array([(args.pool == "all") or (x not in gold_ids) for x in ids], dtype=bool)
+    print(f"candidate pool: {args.pool}, {int(pool_mask.sum())} products", flush=True)
+    G.update(index=index, C=C, extra=extra, ids=ids, n=n, pool_mask=pool_mask)
 
     ctx = mp.get_context("fork")
     t0 = time.time()
