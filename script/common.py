@@ -52,8 +52,13 @@ def validate_submission(
     with open(path, "r", newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     cat_set = set(cat_ids)
-    assert len(rows) == len(expected_qids)
-    assert [r["query_id"] for r in rows] == expected_qids
+    # Explicit raises, not assert: asserts are stripped under `python -O`, and the
+    # caller prints "validation passed" after this returns.
+    if len(rows) != len(expected_qids):
+        raise ValueError(f"{len(rows)} rows, expected {len(expected_qids)}")
+    if [r["query_id"] for r in rows] != expected_qids:
+        raise ValueError("query_id order does not match the test queries")
     for r in rows:
         pred = [r[f"item_id_{k}"] for k in range(1, top_k + 1)]
-        assert len(set(pred)) == top_k and all(p in cat_set for p in pred)
+        if len(set(pred)) != top_k or not all(p in cat_set for p in pred):
+            raise ValueError(f"invalid ranking for {r['query_id']}: {pred}")

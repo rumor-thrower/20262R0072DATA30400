@@ -152,9 +152,9 @@ def main() -> None:
 
     Ts = np.load(os.path.join(args.emb_dir, "test_emb.npy")).astype(np.float32)
     tq = json.load(open(os.path.join(args.emb_dir, "test_qids.json")))
-    if args.limit:
-        tq, Ts = tq[: args.limit], Ts[: args.limit]
-    assert len(tq) == len(test) == len(Ts)
+    # Keep every embedding row: the lookup must cover all test queries, and --limit only
+    # truncates `test`, so indices stay valid whatever the embedding order.
+    assert len(tq) == len(Ts)
     row_of = {qid: i for i, qid in enumerate(tq)}
     rank_args = [
         (
