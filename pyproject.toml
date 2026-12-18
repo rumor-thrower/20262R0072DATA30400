@@ -4,3 +4,16 @@ line-length = 88
 [tool.isort]
 profile = "black"
 line_length = 88
+
+[tool.mypy]
+python_version = "3.12"
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+files = ["script"]
+exclude = ["script/tests/.*"]
+
+# Heavy or untyped optional dependencies: installed on Lab / in the course env, not here.
+[[tool.mypy.overrides]]
+module = ["torch.*", "torch", "sentence_transformers.*", "sentence_transformers", "transformers.*", "transformers", "matplotlib.*", "matplotlib", "scipy.*", "scipy", "sklearn.*", "sklearn"]
+ignore_missing_imports = true
