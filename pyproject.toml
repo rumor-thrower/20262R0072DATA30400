@@ -10,6 +10,8 @@ python_version = "3.12"
 warn_unused_ignores = true
 warn_redundant_casts = true
 no_implicit_optional = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
 files = ["script"]
 exclude = ["script/tests/.*"]
 
@@ -17,9 +19,3 @@ exclude = ["script/tests/.*"]
 [[tool.mypy.overrides]]
 module = ["torch.*", "torch", "sentence_transformers.*", "sentence_transformers", "transformers.*", "transformers", "matplotlib.*", "matplotlib", "scipy.*", "scipy", "sklearn.*", "sklearn"]
 ignore_missing_imports = true
-
-# Shared helpers imported by other scripts and by the tests: fully annotated.
-[[tool.mypy.overrides]]
-module = ["bm25_probe", "dense_eval"]
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
