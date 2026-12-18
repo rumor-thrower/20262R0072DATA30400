@@ -26,6 +26,8 @@ def main():
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--device", default=None)
     ap.add_argument("--limit", type=int, default=0, help="smoke test: encode only the first N items/queries")
+    ap.add_argument("--train-sample", type=int, default=0,
+                    help="also encode N train queries that are NOT in the held-out set (for learning-to-rank)")
     args = ap.parse_args()
 
     import torch
@@ -59,7 +61,13 @@ def main():
     np.save(os.path.join(args.out_dir, "catalog_emb.npy"), enc(cat_txt, args.max_doc, "catalog"))
     json.dump(cat_ids, open(os.path.join(args.out_dir, "catalog_ids.json"), "w"))
 
-    for name, qs in (("heldout", held[:lim]), ("test", test[:lim])):
+    jobs = [("heldout", held[:lim]), ("test", test[:lim])]
+    if args.train_sample:
+        held_ids = {q["query_id"] for q in held}
+        rest = [q for q in tr if q["query_id"] not in held_ids]
+        # Same seed as the held-out rule; the held-out queries are never used for training.
+        jobs.append(("train", random.Random(7).sample(rest, args.train_sample)))
+    for name, qs in jobs:
         ids = [q["query_id"] for q in qs]
         txt = [" ".join(r["text"] for r in q["reviews"]) for q in qs]
         np.save(os.path.join(args.out_dir, f"{name}_emb.npy"), enc(txt, args.max_query, name))
