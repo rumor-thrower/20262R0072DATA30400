@@ -30,6 +30,8 @@ def main():
     ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--lr", type=float, default=1e-5)
+    ap.add_argument("--exclude-train-sample", type=int, default=0,
+                    help="also exclude the N LTR training queries chosen by dense_encode.py --train-sample N")
     ap.add_argument("--limit", type=int, default=0, help="smoke test: use only the first N training pairs")
     args = ap.parse_args()
 
@@ -43,6 +45,12 @@ def main():
     # Same held-out rule as dense_eval.py / dense_encode.py: these 1,000 queries are never trained on.
     held_ids = {q["query_id"] for q in random.Random(42).sample(tr, 1000)}
     rest = [q for q in tr if q["query_id"] not in held_ids]
+    if args.exclude_train_sample:
+        # Same draw as dense_encode.py --train-sample (seed 7 over the non-held-out list), so the LTR
+        # training queries get dense scores from a model that never saw their labels.
+        ltr_ids = {q["query_id"] for q in random.Random(7).sample(rest, args.exclude_train_sample)}
+        rest = [q for q in rest if q["query_id"] not in ltr_ids]
+        print(f"excluded {len(ltr_ids)} LTR training queries", flush=True)
     if args.limit:
         rest = rest[: args.limit]
 
