@@ -10,7 +10,10 @@ Writes the fine-tuned model to --out-dir. Then encode and evaluate with:
 
 Usage: python finetune_dense.py --data-dir DATA --out-dir ft_bge_m3 [--epochs 1] [--batch 16] [--lr 1e-5]
 """
-import argparse, json, random, os
+import argparse
+import json
+import os
+import random
 
 
 def product_text(c):
@@ -36,9 +39,9 @@ def main():
     args = ap.parse_args()
 
     import torch
-    from torch.utils.data import DataLoader
-    from sentence_transformers import SentenceTransformer, InputExample
+    from sentence_transformers import InputExample, SentenceTransformer
     from sentence_transformers.sentence_transformer import losses
+    from torch.utils.data import DataLoader
 
     cat = json.load(open(os.path.join(args.data_dir, "catalog.json"), encoding="utf-8"))
     tr = json.load(open(os.path.join(args.data_dir, "train_gold.json"), encoding="utf-8"))

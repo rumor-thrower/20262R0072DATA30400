@@ -7,7 +7,12 @@ Review text is read locally and never printed.
 
 Usage: python make_hybrid_submission.py --data-dir DATA --emb-dir EMB --out FILE [--alpha 0.2] [--limit N]
 """
-import argparse, csv, json, os, sys, time
+import argparse
+import csv
+import json
+import os
+import sys
+import time
 
 import numpy as np
 

@@ -6,8 +6,14 @@ Reports Recall@10 / @100 and the category statistics needed to judge a hard cate
 
 Usage: DATA_DIR=/path/to/data python bm25_probe.py [--n 500]
 """
-import argparse, collections, json, math, os, random, re, time
-
+import argparse
+import collections
+import json
+import math
+import os
+import random
+import re
+import time
 import unicodedata
 
 

@@ -6,7 +6,12 @@ alpha is chosen on the first half of the held-out queries and reported on the se
 
 Usage: python dense_eval.py --data-dir DATA --emb-dir EMB
 """
-import argparse, json, os, random, sys, time
+import argparse
+import json
+import os
+import random
+import sys
+import time
 
 import numpy as np
 

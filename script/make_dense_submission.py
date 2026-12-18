@@ -7,7 +7,10 @@ Review text is read locally and never printed.
 
 Usage: python make_dense_submission.py --data-dir DATA --emb-dir EMB --out FILE [--limit N]
 """
-import argparse, csv, json, time
+import argparse
+import csv
+import json
+import time
 
 import numpy as np
 

@@ -10,7 +10,12 @@ Training queries never include the held-out queries.
 Needs numpy, scikit-learn, and embeddings from dense_encode.py --train-sample N (train_emb.npy, train_qids.json).
 Usage: python ltr_eval.py --data-dir DATA --emb-dir EMB
 """
-import argparse, json, os, random, sys, time
+import argparse
+import json
+import os
+import random
+import sys
+import time
 
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier

@@ -5,8 +5,12 @@ text (title + store + features + description) of 16k labelled items, evaluate on
 This is the error that a hard filter on catalog items would inherit.
 Usage: DATA_DIR=/path/to/data python catalog_category_probe.py
 """
-import collections, json, math, os, random, re
-
+import collections
+import json
+import math
+import os
+import random
+import re
 import unicodedata
 
 

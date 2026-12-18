@@ -11,7 +11,11 @@ Requires: sentence-transformers, torch (CUDA recommended). Review text stays in 
 
 Usage: python dense_encode.py --data-dir DATA --out-dir OUT [--limit N] [--device cuda]
 """
-import argparse, json, os, random, time
+import argparse
+import json
+import os
+import random
+import time
 
 import numpy as np
 

@@ -19,7 +19,11 @@ Truncation retention (kept tokens / total) is reported for three query-side poli
   water-filling budget (unused budget of short reviews is redistributed), and for per-review encoding at
   Lr in {64, 128, 256}. Cost proxies: tokens and sum(len^2) per query (dynamic padding) relative to concat@512.
 """
-import argparse, json, os, random
+import argparse
+import json
+import os
+import random
+
 import numpy as np
 
 SEED = 42

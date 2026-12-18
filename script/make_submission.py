@@ -6,7 +6,12 @@ and validates it the same way. Review text is read locally and never printed.
 
 Usage: DATA_DIR=/path/to/data python make_submission.py --out /path/to/submission.csv
 """
-import argparse, csv, json, os, sys, time
+import argparse
+import csv
+import json
+import os
+import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bm25_probe import build_index, search, tokenize  # noqa: E402
