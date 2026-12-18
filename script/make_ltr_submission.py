@@ -6,6 +6,7 @@ validated like dummy_baseline.ipynb. Review text is read locally and never print
 
 Usage: python make_ltr_submission.py --data-dir DATA --emb-dir EMB --out FILE [--workers 6]
 """
+
 import argparse
 import csv
 import json
@@ -44,10 +45,14 @@ def _rank_row(args):
     f = np.column_stack([f, G["extra"][cand]])
     p = G["model"].predict_proba(f)[:, 1]
     mask = G["pool_mask"]
-    p = np.where(mask[cand], p, -1.0)  # items outside the candidate pool can never be ranked first
+    p = np.where(
+        mask[cand], p, -1.0
+    )  # items outside the candidate pool can never be ranked first
     order = cand[np.argsort(-p)]
     top = [int(i) for i in order if mask[i]][:TOP_K]
-    if len(top) < TOP_K:  # rare: too few pool items among the candidates, so fill from the dense ranking
+    if (
+        len(top) < TOP_K
+    ):  # rare: too few pool items among the candidates, so fill from the dense ranking
         dn = G["C"] @ qv
         for i in np.argsort(-dn):
             if mask[i] and int(i) not in top:
@@ -63,16 +68,29 @@ def main():
     ap.add_argument("--emb-dir", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--workers", type=int, default=6)
-    ap.add_argument("--limit", type=int, default=0, help="smoke test: first N train and test queries only")
-    ap.add_argument("--pool", choices=["all", "unlabelled"], default="all",
-                    help="unlabelled: rank only products that have no gold label in train_gold.json")
+    ap.add_argument(
+        "--limit",
+        type=int,
+        default=0,
+        help="smoke test: first N train and test queries only",
+    )
+    ap.add_argument(
+        "--pool",
+        choices=["all", "unlabelled"],
+        default="all",
+        help="unlabelled: rank only products that have no gold label in train_gold.json",
+    )
     args = ap.parse_args()
     np.random.seed(SEED)
     random.seed(SEED)
 
     cat = json.load(open(os.path.join(args.data_dir, "catalog.json"), encoding="utf-8"))
-    tr = json.load(open(os.path.join(args.data_dir, "train_gold.json"), encoding="utf-8"))
-    test = json.load(open(os.path.join(args.data_dir, "test_queries.json"), encoding="utf-8"))
+    tr = json.load(
+        open(os.path.join(args.data_dir, "train_gold.json"), encoding="utf-8")
+    )
+    test = json.load(
+        open(os.path.join(args.data_dir, "test_queries.json"), encoding="utf-8")
+    )
     assert len(cat) == 50_000 and (args.limit or len(test) == 19_858)
     if args.limit:
         test = test[: args.limit]
@@ -91,33 +109,67 @@ def main():
 
     C = np.load(os.path.join(args.emb_dir, "catalog_emb.npy")).astype(np.float32)
     assert json.load(open(os.path.join(args.emb_dir, "catalog_ids.json"))) == ids
-    doc_text = [" ".join([c.get("title") or "", c.get("store") or "", c.get("features") or "", c.get("description") or ""]) for c in cat]
+    doc_text = [
+        " ".join(
+            [
+                c.get("title") or "",
+                c.get("store") or "",
+                c.get("features") or "",
+                c.get("description") or "",
+            ]
+        )
+        for c in cat
+    ]
     docs = [tokenize(t) for t in doc_text]
     index = build_index(docs)
-    extra = np.column_stack([
-        np.array([len(d) for d in docs], dtype=np.float32),
-        np.array([1.0 if (c.get("store") or "").strip() else 0.0 for c in cat], dtype=np.float32),
-        np.array([1.0 if (c.get("features") or "").strip() else 0.0 for c in cat], dtype=np.float32),
-    ])
+    extra = np.column_stack(
+        [
+            np.array([len(d) for d in docs], dtype=np.float32),
+            np.array(
+                [1.0 if (c.get("store") or "").strip() else 0.0 for c in cat],
+                dtype=np.float32,
+            ),
+            np.array(
+                [1.0 if (c.get("features") or "").strip() else 0.0 for c in cat],
+                dtype=np.float32,
+            ),
+        ]
+    )
     gold_ids = {q["item_id"] for q in tr}
-    pool_mask = np.array([(args.pool == "all") or (x not in gold_ids) for x in ids], dtype=bool)
+    pool_mask = np.array(
+        [(args.pool == "all") or (x not in gold_ids) for x in ids], dtype=bool
+    )
     print(f"candidate pool: {args.pool}, {int(pool_mask.sum())} products", flush=True)
     G.update(index=index, C=C, extra=extra, ids=ids, n=n, pool_mask=pool_mask)
 
     ctx = mp.get_context("fork")
     t0 = time.time()
-    train_args = [(q["query_id"], tokenize(" ".join(r["text"] for r in q["reviews"])), Tq[k], pos[q["item_id"]])
-                  for k, q in enumerate(Tq_q)]
+    train_args = [
+        (
+            q["query_id"],
+            tokenize(" ".join(r["text"] for r in q["reviews"])),
+            Tq[k],
+            pos[q["item_id"]],
+        )
+        for k, q in enumerate(Tq_q)
+    ]
     X, y = [], []
     with ctx.Pool(args.workers) as pool:
         for f, lab in pool.imap(_train_row, train_args, chunksize=16):
             X.append(f)
             y.append(lab)
     X, y = np.vstack(X), np.concatenate(y)
-    print(f"train: {len(Tq_q)} queries, {len(y)} rows, positives {int(y.sum())} ({time.time()-t0:.0f}s)", flush=True)
-    model = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, random_state=SEED)
+    print(
+        f"train: {len(Tq_q)} queries, {len(y)} rows, positives {int(y.sum())} ({time.time()-t0:.0f}s)",
+        flush=True,
+    )
+    model = HistGradientBoostingClassifier(
+        max_iter=300, learning_rate=0.05, random_state=SEED
+    )
     model.fit(X, y)
-    G["model"] = model  # set before the ranking pool forks, so workers inherit it without pickling
+    G["model"] = (
+        model  # set before the ranking pool forks, so workers inherit it without pickling
+    )
     print(f"model fit ({time.time()-t0:.0f}s)", flush=True)
 
     Ts = np.load(os.path.join(args.emb_dir, "test_emb.npy")).astype(np.float32)
@@ -126,11 +178,19 @@ def main():
         tq, Ts = tq[: args.limit], Ts[: args.limit]
     assert len(tq) == len(test) == len(Ts)
     row_of = {qid: i for i, qid in enumerate(tq)}
-    rank_args = [(q["query_id"], tokenize(" ".join(r["text"] for r in q["reviews"])), Ts[row_of[q["query_id"]]])
-                 for q in test]
+    rank_args = [
+        (
+            q["query_id"],
+            tokenize(" ".join(r["text"] for r in q["reviews"])),
+            Ts[row_of[q["query_id"]]],
+        )
+        for q in test
+    ]
     results = {}
     with ctx.Pool(args.workers) as pool:
-        for k, (qid, top) in enumerate(pool.imap(_rank_row, rank_args, chunksize=32), 1):
+        for k, (qid, top) in enumerate(
+            pool.imap(_rank_row, rank_args, chunksize=32), 1
+        ):
             results[qid] = top
             if k % 2000 == 0:
                 print(f"{k}/{len(test)} queries ({time.time()-t0:.0f}s)", flush=True)
@@ -141,13 +201,20 @@ def main():
         w.writeheader()
         for q in test:
             top = results[q["query_id"]]
-            w.writerow({"query_id": q["query_id"], **{f"item_id_{r}": top[r - 1] for r in range(1, TOP_K + 1)}})
+            w.writerow(
+                {
+                    "query_id": q["query_id"],
+                    **{f"item_id_{r}": top[r - 1] for r in range(1, TOP_K + 1)},
+                }
+            )
     print(f"rows written: {len(test)}", flush=True)
 
     with open(args.out, "r", newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     cat_set = set(ids)
-    assert len(rows) == len(test) and [r["query_id"] for r in rows] == [q["query_id"] for q in test]
+    assert len(rows) == len(test) and [r["query_id"] for r in rows] == [
+        q["query_id"] for q in test
+    ]
     for r in rows:
         pred = [r[f"item_id_{k}"] for k in range(1, TOP_K + 1)]
         assert len(set(pred)) == TOP_K and all(p in cat_set for p in pred)

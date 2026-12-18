@@ -11,6 +11,7 @@ Requires: sentence-transformers, torch (CUDA recommended). Review text stays in 
 
 Usage: python dense_encode.py --data-dir DATA --out-dir OUT [--limit N] [--device cuda]
 """
+
 import argparse
 import json
 import os
@@ -29,9 +30,18 @@ def main():
     ap.add_argument("--max-query", type=int, default=512)
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--device", default=None)
-    ap.add_argument("--limit", type=int, default=0, help="smoke test: encode only the first N items/queries")
-    ap.add_argument("--train-sample", type=int, default=0,
-                    help="also encode N train queries that are NOT in the held-out set (for learning-to-rank)")
+    ap.add_argument(
+        "--limit",
+        type=int,
+        default=0,
+        help="smoke test: encode only the first N items/queries",
+    )
+    ap.add_argument(
+        "--train-sample",
+        type=int,
+        default=0,
+        help="also encode N train queries that are NOT in the held-out set (for learning-to-rank)",
+    )
     args = ap.parse_args()
 
     import torch
@@ -45,24 +55,46 @@ def main():
         model = model.half()
 
     cat = json.load(open(os.path.join(args.data_dir, "catalog.json"), encoding="utf-8"))
-    tr = json.load(open(os.path.join(args.data_dir, "train_gold.json"), encoding="utf-8"))
-    test = json.load(open(os.path.join(args.data_dir, "test_queries.json"), encoding="utf-8"))
+    tr = json.load(
+        open(os.path.join(args.data_dir, "train_gold.json"), encoding="utf-8")
+    )
+    test = json.load(
+        open(os.path.join(args.data_dir, "test_queries.json"), encoding="utf-8")
+    )
     # Same held-out rule as script/bm25_probe.py (random.Random(42).sample(train, n)).
     held = random.Random(42).sample(tr, 1000)
 
     def enc(texts, max_len, name):
         model.max_seq_length = max_len
         t0 = time.time()
-        emb = model.encode(texts, batch_size=args.batch, normalize_embeddings=True,
-                           convert_to_numpy=True, show_progress_bar=False).astype(np.float16)
+        emb = model.encode(
+            texts,
+            batch_size=args.batch,
+            normalize_embeddings=True,
+            convert_to_numpy=True,
+            show_progress_bar=False,
+        ).astype(np.float16)
         print(f"{name}: {len(texts)} in {time.time()-t0:.0f}s", flush=True)
         return emb
 
     lim = args.limit or None
     cat = cat[:lim]
     cat_ids = [c["item_id"] for c in cat]
-    cat_txt = [" ".join([c.get("title") or "", c.get("store") or "", c.get("features") or "", c.get("description") or ""]) for c in cat]
-    np.save(os.path.join(args.out_dir, "catalog_emb.npy"), enc(cat_txt, args.max_doc, "catalog"))
+    cat_txt = [
+        " ".join(
+            [
+                c.get("title") or "",
+                c.get("store") or "",
+                c.get("features") or "",
+                c.get("description") or "",
+            ]
+        )
+        for c in cat
+    ]
+    np.save(
+        os.path.join(args.out_dir, "catalog_emb.npy"),
+        enc(cat_txt, args.max_doc, "catalog"),
+    )
     json.dump(cat_ids, open(os.path.join(args.out_dir, "catalog_ids.json"), "w"))
 
     jobs = [("heldout", held[:lim]), ("test", test[:lim])]
@@ -74,7 +106,10 @@ def main():
     for name, qs in jobs:
         ids = [q["query_id"] for q in qs]
         txt = [" ".join(r["text"] for r in q["reviews"]) for q in qs]
-        np.save(os.path.join(args.out_dir, f"{name}_emb.npy"), enc(txt, args.max_query, name))
+        np.save(
+            os.path.join(args.out_dir, f"{name}_emb.npy"),
+            enc(txt, args.max_query, name),
+        )
         json.dump(ids, open(os.path.join(args.out_dir, f"{name}_qids.json"), "w"))
     print("done", flush=True)
 

@@ -6,6 +6,7 @@ alpha is chosen on the first half of the held-out queries and reported on the se
 
 Usage: python dense_eval.py --data-dir DATA --emb-dir EMB
 """
+
 import argparse
 import json
 import os
@@ -50,7 +51,9 @@ def main():
     args = ap.parse_args()
 
     cat = json.load(open(os.path.join(args.data_dir, "catalog.json"), encoding="utf-8"))
-    tr = json.load(open(os.path.join(args.data_dir, "train_gold.json"), encoding="utf-8"))
+    tr = json.load(
+        open(os.path.join(args.data_dir, "train_gold.json"), encoding="utf-8")
+    )
     held = random.Random(42).sample(tr, 1000)
     ids = [c["item_id"] for c in cat]
     pos = {x: i for i, x in enumerate(ids)}
@@ -69,26 +72,62 @@ def main():
     dense_rank = [list(np.argsort(-row)[:100]) for row in dense]
     print(f"dense: {time.time()-t0:.1f}s", flush=True)
 
-    docs = [tokenize(" ".join([c.get("title") or "", c.get("store") or "", c.get("features") or "", c.get("description") or ""])) for c in cat]
+    docs = [
+        tokenize(
+            " ".join(
+                [
+                    c.get("title") or "",
+                    c.get("store") or "",
+                    c.get("features") or "",
+                    c.get("description") or "",
+                ]
+            )
+        )
+        for c in cat
+    ]
     index = build_index(docs)
-    bm = [bm25_full(index, tokenize(" ".join(r["text"] for r in q["reviews"])), len(ids)) for q in held]
+    bm = [
+        bm25_full(index, tokenize(" ".join(r["text"] for r in q["reviews"])), len(ids))
+        for q in held
+    ]
     bm_rank = [list(np.argsort(-row)[:100]) for row in bm]
     print(f"bm25: {time.time()-t0:.1f}s", flush=True)
 
     A, B = range(0, 500), range(500, 1000)
     ks = (1, 10, 100)
-    print("BM25 (held-out, all 1000):", {k: round(v, 3) for k, v in recall_at(bm_rank, gold, ks, range(1000)).items()})
-    print("dense bge-m3 (held-out, all 1000):", {k: round(v, 3) for k, v in recall_at(dense_rank, gold, ks, range(1000)).items()})
+    print(
+        "BM25 (held-out, all 1000):",
+        {k: round(v, 3) for k, v in recall_at(bm_rank, gold, ks, range(1000)).items()},
+    )
+    print(
+        "dense bge-m3 (held-out, all 1000):",
+        {
+            k: round(v, 3)
+            for k, v in recall_at(dense_rank, gold, ks, range(1000)).items()
+        },
+    )
 
     best = None
     for alpha in (0.0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0):
-        hyb = [list(np.argsort(-(alpha * minmax(bm[i]) + (1 - alpha) * minmax(dense[i])))[:100]) for i in range(1000)]
+        hyb = [
+            list(
+                np.argsort(-(alpha * minmax(bm[i]) + (1 - alpha) * minmax(dense[i])))[
+                    :100
+                ]
+            )
+            for i in range(1000)
+        ]
         ra = recall_at(hyb, gold, (10,), A)[10]
         rb = recall_at(hyb, gold, (10,), B)[10]
-        print(f"hybrid alpha(BM25 weight)={alpha}: R@10 halfA={ra:.3f} halfB={rb:.3f} all={recall_at(hyb, gold, (10,), range(1000))[10]:.3f}", flush=True)
+        print(
+            f"hybrid alpha(BM25 weight)={alpha}: R@10 halfA={ra:.3f} halfB={rb:.3f} all={recall_at(hyb, gold, (10,), range(1000))[10]:.3f}",
+            flush=True,
+        )
         if best is None or ra > best[1]:
             best = (alpha, ra, rb)
-    print(f"best alpha on half A = {best[0]} -> half B R@10 = {best[2]:.3f}", flush=True)
+    print(
+        f"best alpha on half A = {best[0]} -> half B R@10 = {best[2]:.3f}", flush=True
+    )
 
 
 if __name__ == "__main__":

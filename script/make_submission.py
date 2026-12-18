@@ -6,6 +6,7 @@ and validates it the same way. Review text is read locally and never printed.
 
 Usage: DATA_DIR=/path/to/data python make_submission.py --out /path/to/submission.csv
 """
+
 import argparse
 import csv
 import json
@@ -30,7 +31,19 @@ def main():
     assert all(len(q["reviews"]) == 5 for q in test)
 
     t0 = time.time()
-    docs = [tokenize(" ".join([c.get("title") or "", c.get("store") or "", c.get("features") or "", c.get("description") or ""])) for c in cat]
+    docs = [
+        tokenize(
+            " ".join(
+                [
+                    c.get("title") or "",
+                    c.get("store") or "",
+                    c.get("features") or "",
+                    c.get("description") or "",
+                ]
+            )
+        )
+        for c in cat
+    ]
     idx = build_index(docs)
     ids = [c["item_id"] for c in cat]
     print(f"index built: {len(docs)} docs ({time.time()-t0:.1f}s)", flush=True)
@@ -43,17 +56,27 @@ def main():
         for n, q in enumerate(test, 1):
             qtoks = tokenize(" ".join(r["text"] for r in q["reviews"]))
             top = [ids[i] for i in search(idx, qtoks, TOP_K)]
-            if len(top) < TOP_K:  # sparse match: pad with catalog order so each row has 10 distinct items
+            if (
+                len(top) < TOP_K
+            ):  # sparse match: pad with catalog order so each row has 10 distinct items
                 short += 1
                 for x in ids:
                     if len(top) == TOP_K:
                         break
                     if x not in top:
                         top.append(x)
-            w.writerow({"query_id": q["query_id"], **{f"item_id_{r}": top[r - 1] for r in range(1, TOP_K + 1)}})
+            w.writerow(
+                {
+                    "query_id": q["query_id"],
+                    **{f"item_id_{r}": top[r - 1] for r in range(1, TOP_K + 1)},
+                }
+            )
             if n % 2000 == 0:
                 print(f"{n}/{len(test)} queries ({time.time()-t0:.0f}s)", flush=True)
-    print(f"rows written: {len(test)}; rows padded (fewer than 10 BM25 hits): {short}", flush=True)
+    print(
+        f"rows written: {len(test)}; rows padded (fewer than 10 BM25 hits): {short}",
+        flush=True,
+    )
 
     with open(args.out, "r", newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))

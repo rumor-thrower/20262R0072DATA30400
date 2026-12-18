@@ -6,6 +6,7 @@ Reports Recall@10 / @100 and the category statistics needed to judge a hard cate
 
 Usage: DATA_DIR=/path/to/data python bm25_probe.py [--n 500]
 """
+
 import argparse
 import collections
 import json
@@ -23,7 +24,9 @@ def fold(s):
     return "".join(ch for ch in s if not unicodedata.combining(ch))
 
 
-STOP = set("a an and are as at be but by for from has have in is it its of on or that the this to was were with you your i my we our they them this".split())
+STOP = set(
+    "a an and are as at be but by for from has have in is it its of on or that the this to was were with you your i my we our they them this".split()
+)
 TOK = re.compile(r"\w+")  # Unicode-aware: keeps kana/hangul/accented letters
 
 
@@ -39,7 +42,9 @@ def build_index(docs, k1=1.5, b=0.75):
     for i, toks in enumerate(docs):
         for t, tf in collections.Counter(toks).items():
             post[t].append((i, tf))
-    idf = {t: math.log(1 + (n - len(p) + 0.5) / (len(p) + 0.5)) for t, p in post.items()}
+    idf = {
+        t: math.log(1 + (n - len(p) + 0.5) / (len(p) + 0.5)) for t, p in post.items()
+    }
     return post, idf, lens, avgdl, k1, b
 
 
@@ -58,19 +63,25 @@ def search(index, qtoks, k):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=500)
-    ap.add_argument("--dedupe-store", action="store_true",
-                    help="drop the store field from the document when all its tokens already occur in the title")
+    ap.add_argument(
+        "--dedupe-store",
+        action="store_true",
+        help="drop the store field from the document when all its tokens already occur in the title",
+    )
     args = ap.parse_args()
     d = os.environ.get("DATA_DIR", "/path/to/data")
     cat = json.load(open(os.path.join(d, "catalog.json"), encoding="utf-8"))
     tr = json.load(open(os.path.join(d, "train_gold.json"), encoding="utf-8"))
 
     t0 = time.time()
+
     def doc_text(c):
         title, store = c.get("title") or "", c.get("store") or ""
         if args.dedupe_store and store and set(tokenize(store)) <= set(tokenize(title)):
             store = ""  # brand already in title: adding it again only inflates its tf
-        return " ".join([title, store, c.get("features") or "", c.get("description") or ""])
+        return " ".join(
+            [title, store, c.get("features") or "", c.get("description") or ""]
+        )
 
     docs = [tokenize(doc_text(c)) for c in cat]
     print(f"dedupe_store={args.dedupe_store}")
@@ -98,17 +109,28 @@ def main():
         if q["category_path"] in labelled_cats:
             cat_hit_at10 += 1
     n = len(sample)
-    print(f"BM25 (n={n}, catalog pool 50k): R@1={hits[1]/n:.3f} R@10={hits[10]/n:.3f} R@100={hits[100]/n:.3f}  ({time.time()-t0:.1f}s)")
-    print(f"gold leaf present among top-10 labelled items' leaves: {cat_hit_at10/n:.3f}")
+    print(
+        f"BM25 (n={n}, catalog pool 50k): R@1={hits[1]/n:.3f} R@10={hits[10]/n:.3f} R@100={hits[100]/n:.3f}  ({time.time()-t0:.1f}s)"
+    )
+    print(
+        f"gold leaf present among top-10 labelled items' leaves: {cat_hit_at10/n:.3f}"
+    )
 
     # Category structure (needed for the hard-filter vs soft-score decision)
     paths = [t["category_path"] for t in tr]
-    lvl = [collections.Counter(" > ".join(p.split(" > ")[:k]) for p in paths) for k in (1, 2, 3)]
+    lvl = [
+        collections.Counter(" > ".join(p.split(" > ")[:k]) for p in paths)
+        for k in (1, 2, 3)
+    ]
     for k, c in zip((1, 2, 3), lvl):
         sizes = sorted(c.values())
-        print(f"level {k}: {len(c)} groups, min/median/max size = {sizes[0]}/{sizes[len(sizes)//2]}/{sizes[-1]}")
+        print(
+            f"level {k}: {len(c)} groups, min/median/max size = {sizes[0]}/{sizes[len(sizes)//2]}/{sizes[-1]}"
+        )
     leaf = collections.Counter(paths)
-    print(f"leaf: {len(leaf)} classes, min/median/max = {min(leaf.values())}/{sorted(leaf.values())[len(leaf)//2]}/{max(leaf.values())}")
+    print(
+        f"leaf: {len(leaf)} classes, min/median/max = {min(leaf.values())}/{sorted(leaf.values())[len(leaf)//2]}/{max(leaf.values())}"
+    )
 
 
 if __name__ == "__main__":

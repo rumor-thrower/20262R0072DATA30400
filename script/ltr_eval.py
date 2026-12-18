@@ -10,6 +10,7 @@ Training queries never include the held-out queries.
 Needs numpy, scikit-learn, and embeddings from dense_encode.py --train-sample N (train_emb.npy, train_qids.json).
 Usage: python ltr_eval.py --data-dir DATA --emb-dir EMB
 """
+
 import argparse
 import json
 import os
@@ -39,11 +40,17 @@ def candidates_for(q_txt_tokens, index, C, qv, n):
     dn_rank = np.full(n, 10_000, dtype=np.int32)
     dn_rank[np.argsort(-dn)[:1000]] = np.arange(1, 1001)
     bmn, dnn = minmax(bm), minmax(dn)
-    feats = np.column_stack([
-        bm[cand], bmn[cand], dn[cand], dnn[cand],
-        bm_rank[cand], dn_rank[cand],
-        0.2 * bmn[cand] + 0.8 * dnn[cand],
-    ])
+    feats = np.column_stack(
+        [
+            bm[cand],
+            bmn[cand],
+            dn[cand],
+            dnn[cand],
+            bm_rank[cand],
+            dn_rank[cand],
+            0.2 * bmn[cand] + 0.8 * dnn[cand],
+        ]
+    )
     return cand, feats
 
 
@@ -57,7 +64,9 @@ def main():
     random.seed(SEED)
 
     cat = json.load(open(os.path.join(args.data_dir, "catalog.json"), encoding="utf-8"))
-    tr = json.load(open(os.path.join(args.data_dir, "train_gold.json"), encoding="utf-8"))
+    tr = json.load(
+        open(os.path.join(args.data_dir, "train_gold.json"), encoding="utf-8")
+    )
     ids = [c["item_id"] for c in cat]
     pos = {x: i for i, x in enumerate(ids)}
     n = len(ids)
@@ -65,14 +74,32 @@ def main():
     held_by_id = {q["query_id"]: q for q in held_all}
 
     C = np.load(os.path.join(args.emb_dir, "catalog_emb.npy")).astype(np.float32)
-    doc_text = [" ".join([c.get("title") or "", c.get("store") or "", c.get("features") or "", c.get("description") or ""]) for c in cat]
+    doc_text = [
+        " ".join(
+            [
+                c.get("title") or "",
+                c.get("store") or "",
+                c.get("features") or "",
+                c.get("description") or "",
+            ]
+        )
+        for c in cat
+    ]
     docs = [tokenize(t) for t in doc_text]
     index = build_index(docs)
-    extra = np.column_stack([
-        np.array([len(d) for d in docs], dtype=np.float32),
-        np.array([1.0 if (c.get("store") or "").strip() else 0.0 for c in cat], dtype=np.float32),
-        np.array([1.0 if (c.get("features") or "").strip() else 0.0 for c in cat], dtype=np.float32),
-    ])
+    extra = np.column_stack(
+        [
+            np.array([len(d) for d in docs], dtype=np.float32),
+            np.array(
+                [1.0 if (c.get("store") or "").strip() else 0.0 for c in cat],
+                dtype=np.float32,
+            ),
+            np.array(
+                [1.0 if (c.get("features") or "").strip() else 0.0 for c in cat],
+                dtype=np.float32,
+            ),
+        ]
+    )
 
     t0 = time.time()
     # ---- training data
@@ -84,14 +111,21 @@ def main():
     X, y = [], []
     for k, qid in enumerate(tqids):
         q = train_by_id[qid]
-        cand, f = candidates_for(tokenize(" ".join(r["text"] for r in q["reviews"])), index, C, Tq[k], n)
+        cand, f = candidates_for(
+            tokenize(" ".join(r["text"] for r in q["reviews"])), index, C, Tq[k], n
+        )
         f = np.column_stack([f, extra[cand]])
         X.append(f)
         y.append((cand == pos[q["item_id"]]).astype(np.int8))
     X, y = np.vstack(X), np.concatenate(y)
-    print(f"train: {len(tqids)} queries, {len(y)} candidate rows, positives {int(y.sum())} ({time.time()-t0:.0f}s)", flush=True)
+    print(
+        f"train: {len(tqids)} queries, {len(y)} candidate rows, positives {int(y.sum())} ({time.time()-t0:.0f}s)",
+        flush=True,
+    )
 
-    model = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, random_state=SEED)
+    model = HistGradientBoostingClassifier(
+        max_iter=300, learning_rate=0.05, random_state=SEED
+    )
     model.fit(X, y)
     print(f"model fit ({time.time()-t0:.0f}s)", flush=True)
 
@@ -101,7 +135,9 @@ def main():
     gold, in_cand, ranks_ltr, ranks_hyb, ranks_bm, ranks_dn = [], [], [], [], [], []
     for k, qid in enumerate(hqids):
         q = held_by_id[qid]
-        cand, f = candidates_for(tokenize(" ".join(r["text"] for r in q["reviews"])), index, C, Hq[k], n)
+        cand, f = candidates_for(
+            tokenize(" ".join(r["text"] for r in q["reviews"])), index, C, Hq[k], n
+        )
         f = np.column_stack([f, extra[cand]])
         p = model.predict_proba(f)[:, 1]
         gold.append(pos[q["item_id"]])
@@ -110,11 +146,19 @@ def main():
         ranks_hyb.append(cand[np.argsort(-f[:, 6])[:10]].tolist())
         ranks_bm.append(cand[np.argsort(-f[:, 0])[:10]].tolist())
         ranks_dn.append(cand[np.argsort(-f[:, 2])[:10]].tolist())
-    print(f"held-out: {len(gold)} queries, candidate recall (union of top-100s) = {np.mean(in_cand):.3f} ({time.time()-t0:.0f}s)")
-    for name, r in (("BM25 (cand-restricted)", ranks_bm), ("dense bge-m3 (cand-restricted)", ranks_dn),
-                    ("hybrid 0.2/0.8 (cand-restricted)", ranks_hyb), ("LTR (GBDT)", ranks_ltr)):
+    print(
+        f"held-out: {len(gold)} queries, candidate recall (union of top-100s) = {np.mean(in_cand):.3f} ({time.time()-t0:.0f}s)"
+    )
+    for name, r in (
+        ("BM25 (cand-restricted)", ranks_bm),
+        ("dense bge-m3 (cand-restricted)", ranks_dn),
+        ("hybrid 0.2/0.8 (cand-restricted)", ranks_hyb),
+        ("LTR (GBDT)", ranks_ltr),
+    ):
         hit = [gold[i] in r[i] for i in range(len(gold))]
-        print(f"{name}: R@10 all={np.mean(hit):.3f} halfA={np.mean(hit[:500]):.3f} halfB={np.mean(hit[500:]):.3f}")
+        print(
+            f"{name}: R@10 all={np.mean(hit):.3f} halfA={np.mean(hit[:500]):.3f} halfB={np.mean(hit[500:]):.3f}"
+        )
 
 
 if __name__ == "__main__":
