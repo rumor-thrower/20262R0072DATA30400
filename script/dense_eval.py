@@ -1,11 +1,11 @@
-"""Evaluate dense retrieval (bge-m3 embeddings from dense_encode.py) and a BM25 hybrid on the held-out queries.
+"""Evaluate dense retrieval and a BM25 hybrid on the held-out queries.
+
+Dense embeddings come from dense_encode.py.
 
 Needs numpy. BM25 uses script/bm25_probe.py (stdlib). Aggregate numbers only; no review
-text is printed.
-The hybrid uses min-max normalised BM25 and dense cosine over the full catalog, weighted
-by --alpha.
-alpha is chosen on the first half of the held-out queries and reported on the second
-half.
+text is printed. The hybrid uses min-max normalised BM25 and dense cosine over the full
+catalog, weighted by --alpha. alpha is chosen on the first half of the held-out queries
+and reported on the second half.
 
 Usage: python dense_eval.py --data-dir DATA --emb-dir EMB
 """
@@ -123,7 +123,9 @@ def main():
         ra = recall_at(hyb, gold, (10,), A)[10]
         rb = recall_at(hyb, gold, (10,), B)[10]
         print(
-            f"hybrid alpha(BM25 weight)={alpha}: R@10 halfA={ra:.3f} halfB={rb:.3f} all={recall_at(hyb, gold, (10,), range(1000))[10]:.3f}",
+            f"hybrid alpha(BM25 weight)={alpha}: "
+            f"R@10 halfA={ra:.3f} halfB={rb:.3f} "
+            f"all={recall_at(hyb, gold, (10,), range(1000))[10]:.3f}",
             flush=True,
         )
         if best is None or ra > best[1]:

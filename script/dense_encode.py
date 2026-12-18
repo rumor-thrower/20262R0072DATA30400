@@ -1,4 +1,6 @@
-"""Encode catalog and queries with BAAI/bge-m3 for dense retrieval (run on a GPU runtime, e.g. SageMaker Lab).
+"""Encode catalog and queries with BAAI/bge-m3 for dense retrieval.
+
+Run on a GPU runtime, e.g. SageMaker Lab.
 
 Writes, into --out-dir:
   catalog_ids.json, catalog_emb.npy     (float16, L2-normalised, one row per catalog
@@ -8,9 +10,9 @@ Writes, into --out-dir:
   test_qids.json, test_emb.npy          (all test queries)
 
 Product text = title + store + features (+ description), truncated to --max-doc tokens.
-Query text = the 5 reviews joined, truncated to --max-query tokens.
-Requires: sentence-transformers, torch (CUDA recommended). Review text stays in the
-runtime; nothing is sent elsewhere.
+Query text = the 5 reviews joined, truncated to --max-query tokens. Requires: sentence-
+transformers, torch (CUDA recommended). Review text stays in the runtime; nothing is
+sent elsewhere.
 
 Usage: python dense_encode.py --data-dir DATA --out-dir OUT [--limit N] [--device cuda]
 """
@@ -43,7 +45,11 @@ def main():
         "--train-sample",
         type=int,
         default=0,
-        help="also encode N train queries that are NOT in the held-out set (for learning-to-rank)",
+        help="also "
+        "encode N train queries "
+        "that are NOT in the "
+        "held-out set (for "
+        "learning-to-rank)",
     )
     args = ap.parse_args()
 

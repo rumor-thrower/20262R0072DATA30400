@@ -1,10 +1,8 @@
 """Leaf-category predictability probe (stdlib only, aggregate numbers only).
 
 Review-side classifier: TF-IDF centroid per leaf, fit on 80% of train_gold, evaluated on
-the held-out 20%.
-Answers: how often is the gold leaf inside the top-k predicted leaves (hard-filter
-ceiling)?
-Usage: DATA_DIR=/path/to/data python category_probe.py
+the held-out 20%. Answers: how often is the gold leaf inside the top-k predicted leaves
+(hard-filter ceiling)? Usage: DATA_DIR=/path/to/data python category_probe.py
 """
 
 import collections
@@ -17,13 +15,18 @@ import unicodedata
 
 
 def fold(s):
-    """Lowercase, NFKD-normalize and strip combining marks (café -> cafe). Non-Latin scripts are kept."""
+    """Lowercase, NFKD-normalize, and strip combining marks (café -> cafe).
+
+    Non-Latin scripts are kept.
+    """
     s = unicodedata.normalize("NFKD", (s or "").lower())
     return "".join(ch for ch in s if not unicodedata.combining(ch))
 
 
 STOP = set(
-    "a an and are as at be but by for from has have in is it its of on or that the this to was were with you your i my we our they them".split()
+    "a an and are "
+    "as at be but by for from has have in is it its of on or that "
+    "the this to was were with you your i my we our they them".split()
 )
 TOK = re.compile(r"\w+")  # Unicode-aware: keeps kana/hangul/accented letters
 
@@ -94,5 +97,6 @@ n = len(ev)
 print(f"eval n={n}, fit n={N}, leaves={len(cent_n)}")
 print("leaf recall@k: " + ", ".join(f"@{k}={hit[k]/n:.3f}" for k in ks))
 print(
-    f"level-1 hit in top-10 leaves: {hit_l1/n:.3f}; level-2 hit in top-10 leaves: {hit_l2/n:.3f}"
+    f"level-1 hit in top-10 leaves: {hit_l1/n:.3f}; "
+    f"level-2 hit in top-10 leaves: {hit_l2/n:.3f}"
 )

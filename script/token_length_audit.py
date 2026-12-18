@@ -1,4 +1,6 @@
-"""Aggregate-only bert-base-uncased token-length audit for the 5-review queries (DATA304 final project).
+"""Aggregate-only bert-base-uncased token-length audit (DATA304 final project).
+
+Each query is made of its 5 reviews.
 
 No review text is ever printed or written: every output leaf is a number/bool/None
 (guard `check`).
@@ -103,7 +105,10 @@ def hist(v):
 
 
 def waterfill(n, budget):
-    """Max-min fair allocation of `budget` content tokens over reviews with lengths n (array). Returns kept per review."""
+    """Max-min fair allocation of `budget` content tokens over reviews.
+
+    `n` holds the review lengths (array). Returns kept tokens per review.
+    """
     n = np.asarray(n, dtype=float)
     if n.sum() <= budget:
         return n.copy()
@@ -249,8 +254,8 @@ def audit_split(qs, tok, sample, name):
     # cost proxies per query with dynamic padding (tokens processed; sum len^2 ~
     # attention); relative to concat@512
     def cost(lens_list):
-        return float(np.mean([np.sum(l) for l in lens_list])), float(
-            np.mean([np.sum(np.square(l)) for l in lens_list])
+        return float(np.mean([np.sum(arr) for arr in lens_list])), float(
+            np.mean([np.sum(np.square(arr)) for arr in lens_list])
         )
 
     def flops(
@@ -260,10 +265,10 @@ def audit_split(qs, tok, sample, name):
             np.mean(
                 [
                     np.sum(
-                        24 * D_MODEL**2 * np.asarray(l, float)
-                        + 4 * D_MODEL * np.square(np.asarray(l, float))
+                        24 * D_MODEL**2 * np.asarray(arr, float)
+                        + 4 * D_MODEL * np.square(np.asarray(arr, float))
                     )
-                    for l in lens_list
+                    for arr in lens_list
                 ]
             )
         )
@@ -323,11 +328,20 @@ def decide(res, split="train"):
     out = {}
     if s256 <= T_NEGLIGIBLE:
         out["Q1_max_length"] = (
-            "256: >99% of queries fit, 256 and 512 see the same input; no ablation needed"
+            "256: >99% of queries "
+            "fit, 256 and 512 "
+            "see the same "
+            "input; no "
+            "ablation "
+            "needed"
         )
     elif s256 <= T_SMALL and wf05 >= T_RET_P05:
         out["Q1_max_length"] = (
-            "256 candidate (water-filling truncation); confirm non-inferiority vs 512 in one ablation"
+            "256 "
+            "candidate (water-filling "
+            "truncation); confirm "
+            "non-inferiority vs 512 "
+            "in one ablation"
         )
     else:
         out["Q1_max_length"] = (
@@ -335,7 +349,10 @@ def decide(res, split="train"):
         )
     if s512 > T_SMALL:
         out["Q1_note"] = (
-            "truncation still affects >5% of queries at 512: D3 policy and a per-review arm are justified"
+            "truncation still "
+            "affects >5% of queries at "
+            "512: D3 policy and a "
+            "per-review arm are justified"
         )
     lr = next(
         (
@@ -349,17 +366,39 @@ def decide(res, split="train"):
     cut_c = t[f"per_review_L{lr}"]["share_reviews_truncated"]
     if s512 <= T_NEGLIGIBLE and cut_c <= T_NEGLIGIBLE:
         out["Q2_concat_vs_mean"] = (
-            "lengths do NOT discriminate: both see ~all tokens, the difference is only aggregation "
-            "(cross-review attention vs order-invariant mean) -> needs the paired experiment"
+            "lengths do "
+            "NOT discriminate: both "
+            "see ~all tokens, the "
+            "difference is only "
+            "aggregation "
+            "(cross-review attention vs "
+            "order-invariant "
+            "mean) -> needs "
+            "the paired "
+            "experiment"
         )
     elif s512 > T_SMALL:
         out["Q2_concat_vs_mean"] = (
-            "concat@512 loses tokens on >5% of queries while per-review@Lr keeps them -> "
-            "per-review-mean arm justified; predicted gain concentrated in the >512 bucket"
+            "concat@512 loses "
+            "tokens on >5% of "
+            "queries while "
+            "per-review@Lr keeps "
+            "them "
+            "-> "
+            "per-review-mean "
+            "arm justified; "
+            "predicted gain "
+            "concentrated in "
+            "the >512 "
+            "bucket"
         )
     else:
         out["Q2_concat_vs_mean"] = (
-            "small truncation difference -> aggregation effect dominates; run the paired experiment"
+            "small "
+            "truncation difference -> "
+            "aggregation effect "
+            "dominates; run the "
+            "paired experiment"
         )
     out["cost_flops_rel"] = {k: round(v["flops_rel"], 3) for k, v in c.items()}
     out["cost_fixed_pad_flops_rel"] = {
@@ -371,7 +410,7 @@ def decide(res, split="train"):
 
 
 def check(x, path="root"):
-    """Only numbers/bools/None (and lists of numbers) with short keys may leave this script."""
+    """Only numbers, bools, None, and lists of numbers may leave this script."""
     if isinstance(x, dict):
         for k, v in x.items():
             assert isinstance(k, str) and len(k) < 60, f"bad key at {path}"
@@ -393,23 +432,29 @@ def summary_lines(res):
             continue
         q, rv, t = r["query_sep_tokens"], r["review_tokens"], r["truncation"]
         rows.append(
-            f"[{s}] queries={r['n_queries_used']} reviews={r['n_reviews_used']} empty={r['empty_reviews']} "
+            f"[{s}] queries={r['n_queries_used']} "
+            f"reviews={r['n_reviews_used']} empty={r['empty_reviews']} "
             f"additivity_mismatch={r['additivity_mismatch_queries']}"
         )
         rows.append(
-            f"  query(sep)  mean={q['mean']:.1f} p50={q['p50']:.0f} p90={q['p90']:.0f} p99={q['p99']:.0f} "
+            f"  query(sep)  mean={q['mean']:.1f} p50={q['p50']:.0f} "
+            f"p90={q['p90']:.0f} p99={q['p99']:.0f} "
             f">256={q['share_gt_256']:.3f} >512={q['share_gt_512']:.3f}"
         )
         rows.append(
-            f"  review      mean={rv['mean']:.1f} p50={rv['p50']:.0f} p90={rv['p90']:.0f} p99={rv['p99']:.0f} "
-            f">64={rv['share_gt_64']:.3f} >128={rv['share_gt_128']:.3f} >256={rv['share_gt_256']:.3f} >512={rv['share_gt_512']:.3f}"
+            f"  review      mean={rv['mean']:.1f} p50={rv['p50']:.0f} "
+            f"p90={rv['p90']:.0f} p99={rv['p99']:.0f} "
+            f">64={rv['share_gt_64']:.3f} >128={rv['share_gt_128']:.3f} "
+            f">256={rv['share_gt_256']:.3f} >512={rv['share_gt_512']:.3f}"
         )
         for L in L_QUERY:
             x = t[f"L{L}"]
             rows.append(
-                f"  L={L}: naive retention pooled={x['naive_tail_token_retention_pooled']:.3f} "
+                f"  L={L}: naive retention "
+                f"pooled={x['naive_tail_token_retention_pooled']:.3f} "
                 f"rev5 lost={x['naive_tail_share_review5_fully_lost']:.3f} "
-                f"fixed-budget({x['fixed_per_review_budget']}) mean ret={x['fixed_budget_retention_per_query']['mean']:.3f} "
+                f"fixed-budget({x['fixed_per_review_budget']}) "
+                f"mean ret={x['fixed_budget_retention_per_query']['mean']:.3f} "
                 f"waterfill mean ret={x['waterfill_retention_per_query']['mean']:.3f}"
             )
     if "train_vs_test" in res:

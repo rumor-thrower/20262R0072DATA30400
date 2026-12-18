@@ -1,10 +1,11 @@
-"""Contrastively fine-tune BAAI/bge-m3 on (review query, gold product) pairs (run on a GPU runtime, e.g. SageMaker Lab).
+"""Contrastively fine-tune BAAI/bge-m3 on (review query, gold product) pairs.
+
+Run on a GPU runtime, e.g. SageMaker Lab.
 
 Training pairs come only from train_gold.json minus the 1,000 held-out queries (same
-rule as dense_eval.py),
-so held-out evaluation stays clean. Loss: MultipleNegativesRankingLoss (in-batch
-negatives).
-Product text and query text follow dense_encode.py exactly.
+rule as dense_eval.py), so held-out evaluation stays clean. Loss:
+MultipleNegativesRankingLoss (in-batch negatives). Product text and query text follow
+dense_encode.py exactly.
 
 Writes the fine-tuned model to --out-dir. Then encode and evaluate with:
   python dense_encode.py --data-dir DATA --out-dir OUT_EMB --model OUT_DIR
@@ -53,7 +54,11 @@ def main():
         "--exclude-train-sample",
         type=int,
         default=0,
-        help="also exclude the N LTR training queries chosen by dense_encode.py --train-sample N",
+        help="also exclude "
+        "the N LTR training "
+        "queries chosen by "
+        "dense_encode.py "
+        "--train-sample N",
     )
     ap.add_argument(
         "--limit",

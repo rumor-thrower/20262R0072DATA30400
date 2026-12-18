@@ -1,4 +1,6 @@
-"""Learning-to-rank over BM25 + bge-m3 candidates (seed 42), evaluated on the 1,000 held-out queries.
+"""Learning-to-rank over BM25 + bge-m3 candidates (seed 42).
+
+Evaluated on the 1,000 held-out queries.
 
 Candidates per query = union of BM25 top-100 and dense top-100. Each candidate gets
 features computed only from
@@ -12,8 +14,8 @@ the train sample.
 Training queries never include the held-out queries.
 
 Needs numpy, scikit-learn, and embeddings from dense_encode.py --train-sample N
-(train_emb.npy, train_qids.json).
-Usage: python ltr_eval.py --data-dir DATA --emb-dir EMB
+(train_emb.npy, train_qids.json). Usage: python ltr_eval.py --data-dir DATA --emb-dir
+EMB
 """
 
 import argparse
@@ -124,7 +126,8 @@ def main():
         y.append((cand == pos[q["item_id"]]).astype(np.int8))
     X, y = np.vstack(X), np.concatenate(y)
     print(
-        f"train: {len(tqids)} queries, {len(y)} candidate rows, positives {int(y.sum())} ({time.time()-t0:.0f}s)",
+        f"train: {len(tqids)} queries, {len(y)} candidate rows, "
+        f"positives {int(y.sum())} ({time.time()-t0:.0f}s)",
         flush=True,
     )
 
@@ -152,7 +155,9 @@ def main():
         ranks_bm.append(cand[np.argsort(-f[:, 0])[:10]].tolist())
         ranks_dn.append(cand[np.argsort(-f[:, 2])[:10]].tolist())
     print(
-        f"held-out: {len(gold)} queries, candidate recall (union of top-100s) = {np.mean(in_cand):.3f} ({time.time()-t0:.0f}s)"
+        f"held-out: {len(gold)} queries, "
+        f"candidate recall (union of top-100s) = {np.mean(in_cand):.3f} "
+        f"({time.time()-t0:.0f}s)"
     )
     for name, r in (
         ("BM25 (cand-restricted)", ranks_bm),
@@ -162,7 +167,8 @@ def main():
     ):
         hit = [gold[i] in r[i] for i in range(len(gold))]
         print(
-            f"{name}: R@10 all={np.mean(hit):.3f} halfA={np.mean(hit[:500]):.3f} halfB={np.mean(hit[500:]):.3f}"
+            f"{name}: R@10 all={np.mean(hit):.3f} "
+            f"halfA={np.mean(hit[:500]):.3f} halfB={np.mean(hit[500:]):.3f}"
         )
 
 

@@ -1,10 +1,11 @@
-"""Pure-stdlib BM25 probe on the DATA304 final-project data (aggregate numbers only, no text printed).
+"""Pure-stdlib BM25 probe on the DATA304 final-project data.
+
+Aggregate numbers only; no text is printed.
 
 Validation proxy: sample N train queries (seed 42); the gold item is train_gold.item_id.
 Queries = the 5 reviews concatenated. Documents = catalog title + features + description
-+ store.
-Reports Recall@10 / @100 and the category statistics needed to judge a hard category
-filter.
++ store. Reports Recall@10 / @100 and the category statistics needed to judge a hard
+category filter.
 
 Usage: DATA_DIR=/path/to/data python bm25_probe.py [--n 500]
 """
@@ -21,13 +22,18 @@ import unicodedata
 
 
 def fold(s):
-    """Lowercase, NFKD-normalize and strip combining marks (café -> cafe). Non-Latin scripts are kept."""
+    """Lowercase, NFKD-normalize, and strip combining marks (café -> cafe).
+
+    Non-Latin scripts are kept.
+    """
     s = unicodedata.normalize("NFKD", (s or "").lower())
     return "".join(ch for ch in s if not unicodedata.combining(ch))
 
 
 STOP = set(
-    "a an and are as at be but by for from has have in is it its of on or that the this to was were with you your i my we our they them this".split()
+    "a an and "
+    "are as at be but by for from has have in is it its of on or that "
+    "the this to was were with you your i my we our they them this".split()
 )
 TOK = re.compile(r"\w+")  # Unicode-aware: keeps kana/hangul/accented letters
 
@@ -68,7 +74,10 @@ def main():
     ap.add_argument(
         "--dedupe-store",
         action="store_true",
-        help="drop the store field from the document when all its tokens already occur in the title",
+        help="drop the store field from "
+        "the document when all "
+        "its tokens already "
+        "occur in the title",
     )
     args = ap.parse_args()
     d = os.environ.get("DATA_DIR", "/path/to/data")
@@ -113,7 +122,9 @@ def main():
             cat_hit_at10 += 1
     n = len(sample)
     print(
-        f"BM25 (n={n}, catalog pool 50k): R@1={hits[1]/n:.3f} R@10={hits[10]/n:.3f} R@100={hits[100]/n:.3f}  ({time.time()-t0:.1f}s)"
+        f"BM25 (n={n}, catalog pool 50k): "
+        f"R@1={hits[1]/n:.3f} R@10={hits[10]/n:.3f} R@100={hits[100]/n:.3f}  "
+        f"({time.time()-t0:.1f}s)"
     )
     print(
         f"gold leaf present among top-10 labelled items' leaves: {cat_hit_at10/n:.3f}"
@@ -128,11 +139,14 @@ def main():
     for k, c in zip((1, 2, 3), lvl):
         sizes = sorted(c.values())
         print(
-            f"level {k}: {len(c)} groups, min/median/max size = {sizes[0]}/{sizes[len(sizes)//2]}/{sizes[-1]}"
+            f"level {k}: {len(c)} groups, "
+            f"min/median/max size = {sizes[0]}/{sizes[len(sizes)//2]}/{sizes[-1]}"
         )
     leaf = collections.Counter(paths)
     print(
-        f"leaf: {len(leaf)} classes, min/median/max = {min(leaf.values())}/{sorted(leaf.values())[len(leaf)//2]}/{max(leaf.values())}"
+        f"leaf: {len(leaf)} classes, "
+        f"min/median/max = {min(leaf.values())}/"
+        f"{sorted(leaf.values())[len(leaf)//2]}/{max(leaf.values())}"
     )
 
 

@@ -1,10 +1,9 @@
-"""LTR test submission: train the seed-42 GBDT on the train sample, then rank each test query's candidates.
+"""LTR test submission: train the seed-42 GBDT, then rank each test query.
 
 Same features and model as ltr_eval.py (see that file). Queries are split across worker
-processes
-(fork), because BM25 scoring is single-threaded Python. Output: query_id,
-item_id_1..item_id_10,
-validated like dummy_baseline.ipynb. Review text is read locally and never printed.
+processes (fork), because BM25 scoring is single-threaded Python. Output: query_id,
+item_id_1..item_id_10, validated like dummy_baseline.ipynb. Review text is read locally
+and never printed.
 
 Usage: python make_ltr_submission.py --data-dir DATA --emb-dir EMB --out FILE [--workers
 6]
@@ -26,8 +25,8 @@ import time
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
-import numpy as np
-from sklearn.ensemble import HistGradientBoostingClassifier
+import numpy as np  # noqa: E402
+from sklearn.ensemble import HistGradientBoostingClassifier  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bm25_probe import build_index, tokenize  # noqa: E402
@@ -83,7 +82,12 @@ def main():
         "--pool",
         choices=["all", "unlabelled"],
         default="all",
-        help="unlabelled: rank only products that have no gold label in train_gold.json",
+        help="unlabelled: rank "
+        "only products "
+        "that have "
+        "no gold "
+        "label in "
+        "train_gold.json",
     )
     args = ap.parse_args()
     np.random.seed(SEED)
@@ -167,7 +171,8 @@ def main():
             y.append(lab)
     X, y = np.vstack(X), np.concatenate(y)
     print(
-        f"train: {len(Tq_q)} queries, {len(y)} rows, positives {int(y.sum())} ({time.time()-t0:.0f}s)",
+        f"train: {len(Tq_q)} queries, {len(y)} rows, "
+        f"positives {int(y.sum())} ({time.time()-t0:.0f}s)",
         flush=True,
     )
     model = HistGradientBoostingClassifier(

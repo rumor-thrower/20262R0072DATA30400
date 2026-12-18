@@ -1,11 +1,9 @@
 """Product-side category predictability (stdlib only, aggregate numbers only).
 
 The 30k unlabelled catalog items have no category. Probe: fit a TF-IDF leaf centroid on
-the catalog
-text (title + store + features + description) of 16k labelled items, evaluate on 4k
-held-out labelled items.
-This is the error that a hard filter on catalog items would inherit.
-Usage: DATA_DIR=/path/to/data python catalog_category_probe.py
+the catalog text (title + store + features + description) of 16k labelled items,
+evaluate on 4k held-out labelled items. This is the error that a hard filter on catalog
+items would inherit. Usage: DATA_DIR=/path/to/data python catalog_category_probe.py
 """
 
 import collections
@@ -18,13 +16,18 @@ import unicodedata
 
 
 def fold(s):
-    """Lowercase, NFKD-normalize and strip combining marks (café -> cafe). Non-Latin scripts are kept."""
+    """Lowercase, NFKD-normalize, and strip combining marks (café -> cafe).
+
+    Non-Latin scripts are kept.
+    """
     s = unicodedata.normalize("NFKD", (s or "").lower())
     return "".join(ch for ch in s if not unicodedata.combining(ch))
 
 
 STOP = set(
-    "a an and are as at be but by for from has have in is it its of on or that the this to was were with you your i my we our they them".split()
+    "a an and are "
+    "as at be but by for from has have in is it its of on or that "
+    "the this to was were with you your i my we our they them".split()
 )
 TOK = re.compile(r"\w+")  # Unicode-aware: keeps kana/hangul/accented letters
 
