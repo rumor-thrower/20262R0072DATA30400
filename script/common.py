@@ -1,0 +1,59 @@
+"""Shared rules for the retrieval scripts: splits, sample draws, and text builders.
+
+Every script that needs the held-out set, the LTR training sample, or the exact
+product/query text used by the encoder imports it from here, so the rules cannot
+drift apart. Changing any seed or text format here changes every script at once.
+"""
+
+import csv
+import random
+from typing import Any
+
+# held-out evaluation queries; never used for training
+HELDOUT_SEED = 42
+HELDOUT_N = 1000
+# LTR / fine-tune training draw, taken from the non-held-out queries
+LTR_SAMPLE_SEED = 7
+HYBRID_ALPHA = 0.2  # BM25 weight in the hybrid score (BM25 + dense)
+
+
+def heldout_queries(tr: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return random.Random(HELDOUT_SEED).sample(tr, HELDOUT_N)
+
+
+def non_heldout(tr: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    held_ids = {q["query_id"] for q in heldout_queries(tr)}
+    return [q for q in tr if q["query_id"] not in held_ids]
+
+
+def ltr_sample(rest: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
+    return random.Random(LTR_SAMPLE_SEED).sample(rest, n)
+
+
+def product_text(c: dict[str, Any]) -> str:
+    return " ".join(
+        [
+            c.get("title") or "",
+            c.get("store") or "",
+            c.get("features") or "",
+            c.get("description") or "",
+        ]
+    )
+
+
+def query_text(q: dict[str, Any]) -> str:
+    return " ".join(r["text"] for r in q["reviews"])
+
+
+def validate_submission(
+    path: str, expected_qids: list[str], cat_ids: list[str], top_k: int = 10
+) -> None:
+    """Read back a submission CSV and check its shape, query order, and item IDs."""
+    with open(path, "r", newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    cat_set = set(cat_ids)
+    assert len(rows) == len(expected_qids)
+    assert [r["query_id"] for r in rows] == expected_qids
+    for r in rows:
+        pred = [r[f"item_id_{k}"] for k in range(1, top_k + 1)]
+        assert len(set(pred)) == top_k and all(p in cat_set for p in pred)

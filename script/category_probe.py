@@ -14,6 +14,8 @@ import re
 import unicodedata
 from typing import Any
 
+from common import query_text
+
 
 def fold(s: str | None) -> str:
     """Lowercase, NFKD-normalize, and strip combining marks (café -> cafe).
@@ -47,7 +49,7 @@ df: collections.Counter[str] = collections.Counter()
 
 
 def bag(q: dict[str, Any]) -> collections.Counter[str]:
-    return collections.Counter(tokenize(" ".join(r["text"] for r in q["reviews"])))
+    return collections.Counter(tokenize(query_text(q)))
 
 
 fit_bags = [(bag(q), q["category_path"]) for q in fit]

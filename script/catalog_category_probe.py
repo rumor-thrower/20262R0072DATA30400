@@ -14,6 +14,8 @@ import random
 import re
 import unicodedata
 
+from common import product_text
+
 
 def fold(s: str | None) -> str:
     """Lowercase, NFKD-normalize, and strip combining marks (café -> cafe).
@@ -51,18 +53,7 @@ fit, ev = labelled[:cut], labelled[cut:]
 
 def bag(iid: int) -> collections.Counter[str]:
     c = cat[iid]
-    return collections.Counter(
-        tokenize(
-            " ".join(
-                [
-                    c.get("title") or "",
-                    c.get("store") or "",
-                    c.get("features") or "",
-                    c.get("description") or "",
-                ]
-            )
-        )
-    )
+    return collections.Counter(tokenize(product_text(c)))
 
 
 fit_bags = [(bag(i), y) for i, y in fit]

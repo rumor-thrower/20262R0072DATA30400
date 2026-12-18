@@ -20,10 +20,10 @@ Usage: python dense_encode.py --data-dir DATA --out-dir OUT [--limit N] [--devic
 import argparse
 import json
 import os
-import random
 import time
 
 import numpy as np
+from common import heldout_queries, ltr_sample, product_text, query_text
 
 
 def main() -> None:
@@ -70,8 +70,8 @@ def main() -> None:
     test = json.load(
         open(os.path.join(args.data_dir, "test_queries.json"), encoding="utf-8")
     )
-    # Same held-out rule as script/bm25_probe.py (random.Random(42).sample(train, n)).
-    held = random.Random(42).sample(tr, 1000)
+    # Held-out rule and LTR draw are defined once in common.py.
+    held = heldout_queries(tr)
 
     def enc(texts: list[str], max_len: int, name: str) -> np.ndarray:
         model.max_seq_length = max_len
@@ -89,17 +89,7 @@ def main() -> None:
     lim = args.limit or None
     cat = cat[:lim]
     cat_ids = [c["item_id"] for c in cat]
-    cat_txt = [
-        " ".join(
-            [
-                c.get("title") or "",
-                c.get("store") or "",
-                c.get("features") or "",
-                c.get("description") or "",
-            ]
-        )
-        for c in cat
-    ]
+    cat_txt = [product_text(c) for c in cat]
     np.save(
         os.path.join(args.out_dir, "catalog_emb.npy"),
         enc(cat_txt, args.max_doc, "catalog"),
@@ -112,10 +102,10 @@ def main() -> None:
         rest = [q for q in tr if q["query_id"] not in held_ids]
         # Same seed as the held-out rule; the held-out queries are never used for
         # training.
-        jobs.append(("train", random.Random(7).sample(rest, args.train_sample)))
+        jobs.append(("train", ltr_sample(rest, args.train_sample)))
     for name, qs in jobs:
         ids = [q["query_id"] for q in qs]
-        txt = [" ".join(r["text"] for r in q["reviews"]) for q in qs]
+        txt = [query_text(q) for q in qs]
         np.save(
             os.path.join(args.out_dir, f"{name}_emb.npy"),
             enc(txt, args.max_query, name),

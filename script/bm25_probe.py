@@ -21,6 +21,8 @@ import time
 import unicodedata
 from typing import Any, Sequence
 
+from common import query_text
+
 # (postings, idf, doc lengths, average length, k1, b) as built by build_index
 BM25Index = tuple[
     dict[str, list[tuple[int, int]]], dict[str, float], list[int], float, float, float
@@ -117,7 +119,7 @@ def main() -> None:
     train_items = {t["item_id"]: t["category_path"] for t in tr}
     t0 = time.time()
     for q in sample:
-        qtoks = tokenize(" ".join(r["text"] for r in q["reviews"]))
+        qtoks = tokenize(query_text(q))
         top = search(idx, qtoks, 100)
         top_ids = [ids[i] for i in top]
         gold = pos[q["item_id"]]

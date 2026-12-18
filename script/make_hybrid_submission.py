@@ -19,6 +19,7 @@ import sys
 import time
 
 import numpy as np
+from common import HYBRID_ALPHA, product_text, query_text, validate_submission
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bm25_probe import build_index, tokenize  # noqa: E402
@@ -32,7 +33,7 @@ def main() -> None:
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--emb-dir", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--alpha", type=float, default=0.2)
+    ap.add_argument("--alpha", type=float, default=HYBRID_ALPHA)
     ap.add_argument(
         "--limit", type=int, default=0, help="smoke test: first N test queries only"
     )
@@ -54,19 +55,7 @@ def main() -> None:
     )
     row_of = {qid: i for i, qid in enumerate(tq)}
 
-    docs = [
-        tokenize(
-            " ".join(
-                [
-                    c.get("title") or "",
-                    c.get("store") or "",
-                    c.get("features") or "",
-                    c.get("description") or "",
-                ]
-            )
-        )
-        for c in cat
-    ]
+    docs = [tokenize(product_text(c)) for c in cat]
     index = build_index(docs)
     n = args.limit or len(test)
     t0 = time.time()
@@ -76,9 +65,7 @@ def main() -> None:
         w.writeheader()
         for k, q in enumerate(test[:n], 1):
             i = row_of[q["query_id"]]
-            bm = bm25_full(
-                index, tokenize(" ".join(r["text"] for r in q["reviews"])), len(ids)
-            )
+            bm = bm25_full(index, tokenize(query_text(q)), len(ids))
             dn = C @ T[i]
             score = args.alpha * minmax(bm) + (1 - args.alpha) * minmax(dn)
             top = np.argpartition(-score, TOP_K)[:TOP_K]
@@ -93,15 +80,7 @@ def main() -> None:
                 print(f"{k}/{n} queries ({time.time() - t0:.0f}s)", flush=True)
     print(f"rows written: {n}", flush=True)
 
-    with open(args.out, "r", newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
-    cat_set = set(ids)
-    assert len(rows) == n and [r["query_id"] for r in rows] == [
-        q["query_id"] for q in test[:n]
-    ]
-    for r in rows:
-        pred = [r[f"item_id_{k}"] for k in range(1, TOP_K + 1)]
-        assert len(set(pred)) == TOP_K and all(p in cat_set for p in pred)
+    validate_submission(args.out, [q["query_id"] for q in test[:n]], ids)
     print("validation passed", flush=True)
 
 

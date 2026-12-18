@@ -15,6 +15,7 @@ import json
 import time
 
 import numpy as np
+from common import validate_submission
 
 TOP_K = 10
 CHUNK = 1000
@@ -73,13 +74,7 @@ def main() -> None:
             )
     print(f"rows written: {n}", flush=True)
 
-    with open(args.out, "r", newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
-    cat_set = set(ids)
-    assert len(rows) == n and [r["query_id"] for r in rows] == tq[:n]
-    for r in rows:
-        pred = [r[f"item_id_{k}"] for k in range(1, TOP_K + 1)]
-        assert len(set(pred)) == TOP_K and all(p in cat_set for p in pred)
+    validate_submission(args.out, tq[:n], ids)
     print("validation passed", flush=True)
 
 

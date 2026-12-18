@@ -19,6 +19,8 @@ import sys
 import time
 from typing import Any
 
+from common import product_text, query_text, validate_submission
+
 # One thread per process: each worker does its own matrix-vector products and tree
 # predictions, and
 # BLAS/OpenMP threads inside forked workers oversubscribe the cores (and can stall after
@@ -123,17 +125,7 @@ def main() -> None:
 
     C = np.load(os.path.join(args.emb_dir, "catalog_emb.npy")).astype(np.float32)
     assert json.load(open(os.path.join(args.emb_dir, "catalog_ids.json"))) == ids
-    doc_text = [
-        " ".join(
-            [
-                c.get("title") or "",
-                c.get("store") or "",
-                c.get("features") or "",
-                c.get("description") or "",
-            ]
-        )
-        for c in cat
-    ]
+    doc_text = [product_text(c) for c in cat]
     docs = [tokenize(t) for t in doc_text]
     index = build_index(docs)
     extra = np.column_stack(
@@ -161,7 +153,7 @@ def main() -> None:
     train_args = [
         (
             q["query_id"],
-            tokenize(" ".join(r["text"] for r in q["reviews"])),
+            tokenize(query_text(q)),
             Tq[k],
             pos[q["item_id"]],
         )
@@ -198,7 +190,7 @@ def main() -> None:
     rank_args = [
         (
             q["query_id"],
-            tokenize(" ".join(r["text"] for r in q["reviews"])),
+            tokenize(query_text(q)),
             Ts[row_of[q["query_id"]]],
         )
         for q in test
@@ -226,15 +218,7 @@ def main() -> None:
             )
     print(f"rows written: {len(test)}", flush=True)
 
-    with open(args.out, "r", newline="", encoding="utf-8") as fh:
-        rows = list(csv.DictReader(fh))
-    cat_set = set(ids)
-    assert len(rows) == len(test) and [r["query_id"] for r in rows] == [
-        q["query_id"] for q in test
-    ]
-    for r in rows:
-        pred = [r[f"item_id_{k}"] for k in range(1, TOP_K + 1)]
-        assert len(set(pred)) == TOP_K and all(p in cat_set for p in pred)
+    validate_submission(args.out, [q["query_id"] for q in test], ids)
     print("validation passed", flush=True)
 
 

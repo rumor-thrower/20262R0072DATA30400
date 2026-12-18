@@ -13,12 +13,12 @@ Usage: python dense_eval.py --data-dir DATA --emb-dir EMB
 import argparse
 import json
 import os
-import random
 import sys
 import time
 from typing import Sequence
 
 import numpy as np
+from common import heldout_queries, product_text, query_text
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bm25_probe import BM25Index, build_index, tokenize  # noqa: E402
@@ -63,7 +63,7 @@ def main() -> None:
     tr = json.load(
         open(os.path.join(args.data_dir, "train_gold.json"), encoding="utf-8")
     )
-    held = random.Random(42).sample(tr, 1000)
+    held = heldout_queries(tr)
     ids = [c["item_id"] for c in cat]
     pos = {x: i for i, x in enumerate(ids)}
 
@@ -81,24 +81,9 @@ def main() -> None:
     dense_rank = [list(np.argsort(-row)[:100]) for row in dense]
     print(f"dense: {time.time() - t0:.1f}s", flush=True)
 
-    docs = [
-        tokenize(
-            " ".join(
-                [
-                    c.get("title") or "",
-                    c.get("store") or "",
-                    c.get("features") or "",
-                    c.get("description") or "",
-                ]
-            )
-        )
-        for c in cat
-    ]
+    docs = [tokenize(product_text(c)) for c in cat]
     index = build_index(docs)
-    bm = [
-        bm25_full(index, tokenize(" ".join(r["text"] for r in q["reviews"])), len(ids))
-        for q in held
-    ]
+    bm = [bm25_full(index, tokenize(query_text(q)), len(ids)) for q in held]
     bm_rank = [list(np.argsort(-row)[:100]) for row in bm]
     print(f"bm25: {time.time() - t0:.1f}s", flush=True)
 

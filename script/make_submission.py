@@ -15,6 +15,8 @@ import os
 import sys
 import time
 
+from common import product_text, query_text, validate_submission
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bm25_probe import build_index, search, tokenize  # noqa: E402
 
@@ -32,19 +34,7 @@ def main() -> None:
     assert all(len(q["reviews"]) == 5 for q in test)
 
     t0 = time.time()
-    docs = [
-        tokenize(
-            " ".join(
-                [
-                    c.get("title") or "",
-                    c.get("store") or "",
-                    c.get("features") or "",
-                    c.get("description") or "",
-                ]
-            )
-        )
-        for c in cat
-    ]
+    docs = [tokenize(product_text(c)) for c in cat]
     idx = build_index(docs)
     ids = [c["item_id"] for c in cat]
     print(f"index built: {len(docs)} docs ({time.time() - t0:.1f}s)", flush=True)
@@ -55,7 +45,7 @@ def main() -> None:
         w.writeheader()
         short = 0
         for n, q in enumerate(test, 1):
-            qtoks = tokenize(" ".join(r["text"] for r in q["reviews"]))
+            qtoks = tokenize(query_text(q))
             top = [ids[i] for i in search(idx, qtoks, TOP_K)]
             if (
                 len(top) < TOP_K
@@ -79,14 +69,7 @@ def main() -> None:
         flush=True,
     )
 
-    with open(args.out, "r", newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
-    catalog_set = set(ids)
-    assert len(rows) == len(test)
-    assert [r["query_id"] for r in rows] == [q["query_id"] for q in test]
-    for r in rows:
-        pred = [r[f"item_id_{k}"] for k in range(1, TOP_K + 1)]
-        assert len(set(pred)) == TOP_K and all(p in catalog_set for p in pred)
+    validate_submission(args.out, [q["query_id"] for q in test], ids)
     print("validation passed", flush=True)
 
 

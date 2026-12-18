@@ -27,6 +27,7 @@ import time
 from typing import Any
 
 import numpy as np
+from common import HYBRID_ALPHA, heldout_queries, product_text, query_text
 from sklearn.ensemble import HistGradientBoostingClassifier
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -58,7 +59,7 @@ def candidates_for(
             dnn[cand],
             bm_rank[cand],
             dn_rank[cand],
-            0.2 * bmn[cand] + 0.8 * dnn[cand],
+            HYBRID_ALPHA * bmn[cand] + (1 - HYBRID_ALPHA) * dnn[cand],
         ]
     )
     return cand, feats
@@ -80,21 +81,11 @@ def main() -> None:
     ids = [c["item_id"] for c in cat]
     pos = {x: i for i, x in enumerate(ids)}
     n = len(ids)
-    held_all = random.Random(42).sample(tr, 1000)
+    held_all = heldout_queries(tr)
     held_by_id = {q["query_id"]: q for q in held_all}
 
     C = np.load(os.path.join(args.emb_dir, "catalog_emb.npy")).astype(np.float32)
-    doc_text = [
-        " ".join(
-            [
-                c.get("title") or "",
-                c.get("store") or "",
-                c.get("features") or "",
-                c.get("description") or "",
-            ]
-        )
-        for c in cat
-    ]
+    doc_text = [product_text(c) for c in cat]
     docs = [tokenize(t) for t in doc_text]
     index = build_index(docs)
     extra = np.column_stack(
@@ -122,9 +113,7 @@ def main() -> None:
     y: Any = []
     for k, qid in enumerate(tqids):
         q = train_by_id[qid]
-        cand, f = candidates_for(
-            tokenize(" ".join(r["text"] for r in q["reviews"])), index, C, Tq[k], n
-        )
+        cand, f = candidates_for(tokenize(query_text(q)), index, C, Tq[k], n)
         f = np.column_stack([f, extra[cand]])
         X.append(f)
         y.append((cand == pos[q["item_id"]]).astype(np.int8))
@@ -147,9 +136,7 @@ def main() -> None:
     gold, in_cand, ranks_ltr, ranks_hyb, ranks_bm, ranks_dn = [], [], [], [], [], []
     for k, qid in enumerate(hqids):
         q = held_by_id[qid]
-        cand, f = candidates_for(
-            tokenize(" ".join(r["text"] for r in q["reviews"])), index, C, Hq[k], n
-        )
+        cand, f = candidates_for(tokenize(query_text(q)), index, C, Hq[k], n)
         f = np.column_stack([f, extra[cand]])
         p = model.predict_proba(f)[:, 1]
         gold.append(pos[q["item_id"]])

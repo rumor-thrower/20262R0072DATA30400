@@ -19,22 +19,8 @@ import argparse
 import json
 import os
 import random
-from typing import Any
 
-
-def product_text(c: dict[str, Any]) -> str:
-    return " ".join(
-        [
-            c.get("title") or "",
-            c.get("store") or "",
-            c.get("features") or "",
-            c.get("description") or "",
-        ]
-    )
-
-
-def query_text(q: dict[str, Any]) -> str:
-    return " ".join(r["text"] for r in q["reviews"])
+from common import heldout_queries, ltr_sample, product_text, query_text
 
 
 def main() -> None:
@@ -80,16 +66,13 @@ def main() -> None:
     )
     # Same held-out rule as dense_eval.py / dense_encode.py: these 1,000 queries are
     # never trained on.
-    held_ids = {q["query_id"] for q in random.Random(42).sample(tr, 1000)}
+    held_ids = {q["query_id"] for q in heldout_queries(tr)}
     rest = [q for q in tr if q["query_id"] not in held_ids]
     if args.exclude_train_sample:
         # Same draw as dense_encode.py --train-sample (seed 7 over the non-held-out
         # list), so the LTR
         # training queries get dense scores from a model that never saw their labels.
-        ltr_ids = {
-            q["query_id"]
-            for q in random.Random(7).sample(rest, args.exclude_train_sample)
-        }
+        ltr_ids = {q["query_id"] for q in ltr_sample(rest, args.exclude_train_sample)}
         rest = [q for q in rest if q["query_id"] not in ltr_ids]
         print(f"excluded {len(ltr_ids)} LTR training queries", flush=True)
     if args.limit:
