@@ -35,7 +35,8 @@ def main():
 
     import torch
     from torch.utils.data import DataLoader
-    from sentence_transformers import SentenceTransformer, InputExample, losses
+    from sentence_transformers import SentenceTransformer, InputExample
+    from sentence_transformers.sentence_transformer import losses
 
     cat = json.load(open(os.path.join(args.data_dir, "catalog.json"), encoding="utf-8"))
     tr = json.load(open(os.path.join(args.data_dir, "train_gold.json"), encoding="utf-8"))
