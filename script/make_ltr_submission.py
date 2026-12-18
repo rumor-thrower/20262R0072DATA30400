@@ -17,6 +17,7 @@ import os
 import random
 import sys
 import time
+from typing import Any
 
 # One thread per process: each worker does its own matrix-vector products and tree
 # predictions, and
@@ -33,7 +34,7 @@ from bm25_probe import build_index, tokenize  # noqa: E402
 from ltr_eval import SEED, candidates_for  # noqa: E402
 
 TOP_K = 10
-G = {}  # shared with forked workers: index, C, extra, ids, n
+G: dict[str, Any] = {}  # shared with forked workers: index, C, extra, ids, n
 
 
 def _train_row(args):

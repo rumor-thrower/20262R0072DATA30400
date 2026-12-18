@@ -42,7 +42,7 @@ rng.shuffle(tr)
 cut = int(0.8 * len(tr))
 fit, ev = tr[:cut], tr[cut:]
 
-df = collections.Counter()
+df: collections.Counter[str] = collections.Counter()
 
 
 def bag(q):
@@ -62,7 +62,9 @@ def vec(b):
     return {t: x / n for t, x in v.items()}
 
 
-cent = collections.defaultdict(lambda: collections.defaultdict(float))
+cent: dict[str, dict[str, float]] = collections.defaultdict(
+    lambda: collections.defaultdict(float)
+)
 for b, y in fit_bags:
     for t, x in vec(b).items():
         cent[y][t] += x
