@@ -12,3 +12,6 @@ __pycache__/
 .pytest_cache/
 embeddings/
 submission/
+
+# Final-project data cleaner: kept on its own local branch `cleaner`, not part of main
+cleaner/
