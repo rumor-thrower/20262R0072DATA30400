@@ -64,8 +64,6 @@ def main() -> None:
     index = build_index(docs)
     n = args.limit or len(test)
     t0 = time.time()
-    n = args.limit or len(test)
-    t0 = time.time()
 
     def rows() -> Iterator[tuple[str, list[str]]]:
         for k, q in enumerate(test[:n], 1):

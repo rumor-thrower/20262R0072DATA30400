@@ -43,13 +43,13 @@ def candidates_for(
 ) -> tuple[np.ndarray, np.ndarray]:
     bm = bm25_full(index, q_txt_tokens, n)
     dn = C @ qv
-    bm_top = np.argsort(-bm)[:K]
-    dn_top = np.argsort(-dn)[:K]
-    cand = np.array(sorted(set(bm_top.tolist()) | set(dn_top.tolist())))
+    bm_order = np.argsort(-bm)
+    dn_order = np.argsort(-dn)
+    cand = np.array(sorted(set(bm_order[:K].tolist()) | set(dn_order[:K].tolist())))
     bm_rank = np.full(n, 10_000, dtype=np.int32)
-    bm_rank[np.argsort(-bm)[:1000]] = np.arange(1, 1001)
+    bm_rank[bm_order[:1000]] = np.arange(1, 1001)
     dn_rank = np.full(n, 10_000, dtype=np.int32)
-    dn_rank[np.argsort(-dn)[:1000]] = np.arange(1, 1001)
+    dn_rank[dn_order[:1000]] = np.arange(1, 1001)
     bmn, dnn = minmax(bm), minmax(dn)
     feats = np.column_stack(
         [

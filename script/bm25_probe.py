@@ -34,7 +34,10 @@ def fold(s: str | None) -> str:
 
     Non-Latin scripts are kept.
     """
-    s = unicodedata.normalize("NFKD", (s or "").lower())
+    s = (s or "").lower()
+    if s.isascii():  # NFKD and combining-mark stripping are no-ops on ASCII
+        return s
+    s = unicodedata.normalize("NFKD", s)
     return "".join(ch for ch in s if not unicodedata.combining(ch))
 
 

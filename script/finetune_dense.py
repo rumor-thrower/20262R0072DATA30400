@@ -20,7 +20,7 @@ import json
 import os
 import random
 
-from common import heldout_queries, ltr_sample, product_text, query_text
+from common import ltr_sample, non_heldout, product_text, query_text
 
 
 def main() -> None:
@@ -66,8 +66,7 @@ def main() -> None:
     )
     # Same held-out rule as dense_eval.py / dense_encode.py: these 1,000 queries are
     # never trained on.
-    held_ids = {q["query_id"] for q in heldout_queries(tr)}
-    rest = [q for q in tr if q["query_id"] not in held_ids]
+    rest = non_heldout(tr)
     if args.exclude_train_sample:
         # Same draw as dense_encode.py --train-sample (seed 7 over the non-held-out
         # list), so the LTR
@@ -86,7 +85,7 @@ def main() -> None:
     ]
     random.Random(7).shuffle(examples)
     print(
-        f"training pairs: {len(examples)} (held-out {len(held_ids)} excluded)",
+        f"training pairs: {len(examples)} (held-out {len(tr) - len(rest)} excluded)",
         flush=True,
     )
 

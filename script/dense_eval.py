@@ -107,16 +107,17 @@ def main() -> None:
         },
     )
 
-    best = None
-    for alpha in (0.0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0):
-        hyb = [
-            list(
-                np.argsort(-(alpha * minmax(bm[i]) + (1 - alpha) * minmax(dense[i])))[
-                    :100
-                ]
+    alphas = (0.0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0)
+    hybs: dict[float, list[list[int]]] = {a: [] for a in alphas}
+    for i in range(1000):
+        bmn, dnn = minmax(bm[i]), minmax(dense[i])
+        for alpha in alphas:
+            hybs[alpha].append(
+                list(np.argsort(-(alpha * bmn + (1 - alpha) * dnn))[:100])
             )
-            for i in range(1000)
-        ]
+    best = None
+    for alpha in alphas:
+        hyb = hybs[alpha]
         ra = recall_at(hyb, gold, (10,), A)[10]
         rb = recall_at(hyb, gold, (10,), B)[10]
         print(

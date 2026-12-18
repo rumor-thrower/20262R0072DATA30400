@@ -23,7 +23,7 @@ import os
 import time
 
 import numpy as np
-from common import heldout_queries, ltr_sample, product_text, query_text
+from common import heldout_queries, ltr_sample, non_heldout, product_text, query_text
 
 
 def main() -> None:
@@ -98,8 +98,7 @@ def main() -> None:
 
     jobs = [("heldout", held[:lim]), ("test", test[:lim])]
     if args.train_sample:
-        held_ids = {q["query_id"] for q in held}
-        rest = [q for q in tr if q["query_id"] not in held_ids]
+        rest = non_heldout(tr)
         # Same seed as the held-out rule; the held-out queries are never used for
         # training.
         jobs.append(("train", ltr_sample(rest, args.train_sample)))
