@@ -19,9 +19,15 @@ import random
 import re
 import time
 import unicodedata
+from typing import Any, Sequence
+
+# (postings, idf, doc lengths, average length, k1, b) as built by build_index
+BM25Index = tuple[
+    dict[str, list[tuple[int, int]]], dict[str, float], list[int], float, float, float
+]
 
 
-def fold(s):
+def fold(s: str | None) -> str:
     """Lowercase, NFKD-normalize, and strip combining marks (café -> cafe).
 
     Non-Latin scripts are kept.
@@ -38,11 +44,13 @@ STOP = set(
 TOK = re.compile(r"\w+")  # Unicode-aware: keeps kana/hangul/accented letters
 
 
-def tokenize(s):
+def tokenize(s: str | None) -> list[str]:
     return [t for t in TOK.findall(fold(s)) if t not in STOP and len(t) > 1]
 
 
-def build_index(docs, k1=1.5, b=0.75):
+def build_index(
+    docs: Sequence[list[str]], k1: float = 1.5, b: float = 0.75
+) -> BM25Index:
     n = len(docs)
     lens = [len(d) for d in docs]
     avgdl = sum(lens) / n
@@ -56,9 +64,9 @@ def build_index(docs, k1=1.5, b=0.75):
     return post, idf, lens, avgdl, k1, b
 
 
-def search(index, qtoks, k):
+def search(index: BM25Index, qtoks: list[str], k: int) -> list[int]:
     post, idf, lens, avgdl, k1, b = index
-    scores = collections.defaultdict(float)
+    scores: dict[int, float] = collections.defaultdict(float)
     for t, qtf in collections.Counter(qtoks).items():
         if t not in post:
             continue
@@ -68,7 +76,7 @@ def search(index, qtoks, k):
     return [i for i, _ in sorted(scores.items(), key=lambda x: -x[1])[:k]]
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=500)
     ap.add_argument(
@@ -86,7 +94,7 @@ def main():
 
     t0 = time.time()
 
-    def doc_text(c):
+    def doc_text(c: dict[str, Any]) -> str:
         title, store = c.get("title") or "", c.get("store") or ""
         if args.dedupe_store and store and set(tokenize(store)) <= set(tokenize(title)):
             store = ""  # brand already in title: adding it again only inflates its tf

@@ -16,14 +16,15 @@ import os
 import random
 import sys
 import time
+from typing import Sequence
 
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bm25_probe import build_index, tokenize  # noqa: E402
+from bm25_probe import BM25Index, build_index, tokenize  # noqa: E402
 
 
-def bm25_full(index, qtoks, n_docs):
+def bm25_full(index: BM25Index, qtoks: list[str], n_docs: int) -> np.ndarray:
     post, idf, lens, avgdl, k1, b = index
     out = np.zeros(n_docs, dtype=np.float32)
     for t in set(qtoks):
@@ -35,19 +36,24 @@ def bm25_full(index, qtoks, n_docs):
     return out
 
 
-def minmax(x):
+def minmax(x: np.ndarray) -> np.ndarray:
     lo, hi = x.min(), x.max()
     return (x - lo) / (hi - lo) if hi > lo else np.zeros_like(x)
 
 
-def recall_at(rank_lists, gold, ks, idx):
+def recall_at(
+    rank_lists: Sequence[Sequence[int]],
+    gold: Sequence[int],
+    ks: Sequence[int],
+    idx: Sequence[int],
+) -> dict[int, float]:
     out = {}
     for k in ks:
         out[k] = sum(gold[i] in rank_lists[i][:k] for i in idx) / len(idx)
     return out
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--emb-dir", required=True)
@@ -130,6 +136,7 @@ def main():
         )
         if best is None or ra > best[1]:
             best = (alpha, ra, rb)
+    assert best is not None  # the alpha grid is never empty
     print(
         f"best alpha on half A = {best[0]} -> half B R@10 = {best[2]:.3f}", flush=True
     )
