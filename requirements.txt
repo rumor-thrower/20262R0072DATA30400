@@ -1,0 +1,13 @@
+# Runtime dependencies for the retrieval pipeline (pinned to versions run locally).
+numpy==2.5.5
+scikit-learn==1.10.0
+scipy==1.18.1
+transformers==5.27.1
+
+# GPU-only (SageMaker Lab). NOT pinned yet: record the versions used on Lab with
+#   pip show torch sentence-transformers datasets accelerate
+# and add them here as ==pins before relying on the embeddings/fine-tuning steps.
+# torch
+# sentence-transformers
+# datasets
+# accelerate
