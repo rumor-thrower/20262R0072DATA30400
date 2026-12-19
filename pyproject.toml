@@ -22,3 +22,9 @@ exclude = ["script/tests/.*"]
 [[tool.mypy.overrides]]
 module = ["torch.*", "torch", "sentence_transformers.*", "sentence_transformers", "transformers.*", "transformers", "matplotlib.*", "matplotlib", "scipy.*", "scipy", "sklearn.*", "sklearn"]
 ignore_missing_imports = true
+
+# Heavy ML packages are treated as Any even when installed, so mypy results do not
+# depend on which packages happen to be in the environment.
+[[tool.mypy.overrides]]
+module = ["torch.*", "torch", "sentence_transformers.*", "sentence_transformers", "transformers.*", "transformers"]
+follow_imports = "skip"
