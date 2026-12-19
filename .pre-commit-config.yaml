@@ -3,10 +3,13 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: ^data/  # course files are kept byte-for-byte
       - id: end-of-file-fixer
+        exclude: ^data/  # course files are kept byte-for-byte
       - id: check-yaml
       - id: check-added-large-files
         args: ["--maxkb=1024"]
+        exclude: ^data/  # course data is intentionally tracked
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.8

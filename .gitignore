@@ -1,6 +1,3 @@
-# Course data (large, licensed for the course only; never commit)
-data/
-
 # Cleaner runtime state and outputs
 cleaner/data/
 cleaner/output/
