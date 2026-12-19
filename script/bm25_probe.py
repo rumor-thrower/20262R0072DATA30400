@@ -93,7 +93,7 @@ def main() -> None:
         "occur in the title",
     )
     args = ap.parse_args()
-    d = os.environ.get("DATA_DIR", "/path/to/data")
+    d = os.environ["DATA_DIR"]  # required; no personal default in the repo
     cat = json.load(open(os.path.join(d, "catalog.json"), encoding="utf-8"))
     tr = json.load(open(os.path.join(d, "train_gold.json"), encoding="utf-8"))
 

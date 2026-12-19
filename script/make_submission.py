@@ -30,7 +30,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    d = os.environ.get("DATA_DIR", "/path/to/data")
+    d = os.environ["DATA_DIR"]  # required; no personal default in the repo
     cat = json.load(open(os.path.join(d, "catalog.json"), encoding="utf-8"))
     test = json.load(open(os.path.join(d, "test_queries.json"), encoding="utf-8"))
     assert len(cat) == 50_000 and len(test) == 19_858

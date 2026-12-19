@@ -38,7 +38,7 @@ def tokenize(s: str | None) -> list[str]:
     return [t for t in TOK.findall(fold(s)) if t not in STOP and len(t) > 1]
 
 
-d = os.environ.get("DATA_DIR", "/path/to/data")
+d = os.environ["DATA_DIR"]  # required; no personal default in the repo
 tr = json.load(open(os.path.join(d, "train_gold.json"), encoding="utf-8"))
 rng = random.Random(42)
 rng.shuffle(tr)

@@ -38,7 +38,7 @@ def tokenize(s: str | None) -> list[str]:
     return [t for t in TOK.findall(fold(s)) if t not in STOP and len(t) > 1]
 
 
-d = os.environ.get("DATA_DIR", "/path/to/data")
+d = os.environ["DATA_DIR"]  # required; no personal default in the repo
 cat = {
     c["item_id"]: c
     for c in json.load(open(os.path.join(d, "catalog.json"), encoding="utf-8"))
