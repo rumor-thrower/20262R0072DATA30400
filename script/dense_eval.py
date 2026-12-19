@@ -33,7 +33,7 @@ def top_k_desc(scores: np.ndarray, k: int) -> np.ndarray:
 def bm25_full(index: BM25Index, qtoks: list[str], n_docs: int) -> np.ndarray:
     post, idf, lens, avgdl, k1, b = index
     out = np.zeros(n_docs, dtype=np.float32)
-    for t in set(qtoks):
+    for t in sorted(set(qtoks)):  # fixed order: float sums must not depend on hash seed
         if t not in post:
             continue
         w = idf[t]
